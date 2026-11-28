@@ -146,7 +146,7 @@ func run() error {
 
 	if err := registerReports(apiMux, pool, reportCiphers{
 		harvest: rateCipher, dailyWork: dailyWorkCipher, payments: paymentCipher,
-		sales: saleCipher, expenses: expenseCipher,
+		sales: saleCipher, expenses: expenseCipher, purchases: purchaseCipher,
 	}, payrollService, saleService, dailyWorkService, sessionMiddleware.RequireSession); err != nil {
 		return err
 	}

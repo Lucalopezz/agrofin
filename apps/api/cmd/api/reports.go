@@ -14,6 +14,7 @@ import (
 	"github.com/lucalopezz/agrofin/apps/api/internal/colheitas"
 	"github.com/lucalopezz/agrofin/apps/api/internal/despesas"
 	"github.com/lucalopezz/agrofin/apps/api/internal/diarias"
+	"github.com/lucalopezz/agrofin/apps/api/internal/insumos"
 	"github.com/lucalopezz/agrofin/apps/api/internal/pagamentos"
 	"github.com/lucalopezz/agrofin/apps/api/internal/relatorios"
 	"github.com/lucalopezz/agrofin/apps/api/internal/vendas"
@@ -25,6 +26,7 @@ type reportCiphers struct {
 	payments  *pagamentos.Cipher
 	sales     *vendas.Cipher
 	expenses  *despesas.Cipher
+	purchases *insumos.PurchaseCipher
 }
 
 func registerReports(
@@ -55,8 +57,9 @@ func registerReports(
 		payroll := pagamentos.NewPayrollService(harvest, dailyWork, pagamentos.NewRepository(tx), ciphers.payments)
 		sales := vendas.NewService(vendas.NewRepository(tx), ciphers.sales)
 		expenses := despesas.NewService(despesas.NewRepository(tx), ciphers.expenses)
+		purchases := insumos.NewPurchaseService(insumos.NewPurchaseRepository(tx), ciphers.purchases)
 
-		summary, err := relatorios.Summarize(ctx, userID, period, location, payroll, sales, expenses)
+		summary, err := relatorios.Summarize(ctx, userID, period, location, payroll, sales, expenses, purchases)
 		if err != nil {
 			return relatorios.Summary{}, err
 		}

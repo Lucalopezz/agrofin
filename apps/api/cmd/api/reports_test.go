@@ -17,6 +17,7 @@ import (
 	"github.com/lucalopezz/agrofin/apps/api/internal/despesas"
 	"github.com/lucalopezz/agrofin/apps/api/internal/diarias"
 	"github.com/lucalopezz/agrofin/apps/api/internal/financialcipher"
+	"github.com/lucalopezz/agrofin/apps/api/internal/insumos"
 	"github.com/lucalopezz/agrofin/apps/api/internal/pagamentos"
 	"github.com/lucalopezz/agrofin/apps/api/internal/platform/date"
 	"github.com/lucalopezz/agrofin/apps/api/internal/platform/uuid"
@@ -43,7 +44,9 @@ func TestPeriodReportIntegration(t *testing.T) {
 		defer cancel()
 		for _, table := range []string{
 			"employee_payments", "harvest_items", "harvests", "harvest_rates", "daily_work",
-			"sale_receipts", "sale_discounts", "sale_items", "sales", "expenses", "employees", "users",
+			"sale_receipts", "sale_discounts", "sale_items", "sales", "expenses",
+			"stock_movements", "input_purchase_payments", "purchase_items", "input_purchases", "input_products",
+			"employees", "users",
 		} {
 			column := "user_id"
 			if table == "users" {
@@ -134,8 +137,23 @@ func TestPeriodReportIntegration(t *testing.T) {
 	require.NoError(t, err)
 
 	mux := http.NewServeMux()
-	require.NoError(t, registerReports(mux, pool, ciphers, payroll, sales, works,
-		func(handler http.Handler) http.Handler { return handler }))
+	identity := func(handler http.Handler) http.Handler { return handler }
+	require.NoError(t, registerReports(mux, pool, ciphers, payroll, sales, works, identity))
+	purchaseService := insumos.NewPurchaseService(insumos.NewPurchaseRepository(pool), ciphers.purchases)
+	insumos.RegisterPurchaseRoutes(mux, insumos.NewPurchaseHandler(purchaseService), identity)
+	product, err := insumos.NewService(insumos.NewRepository(pool)).Create(ctx, owner, insumos.CreateInput{
+		Name: "Adubo para o relatório", Category: insumos.CategoryFertilizer, DefaultUnit: "kg",
+	})
+	require.NoError(t, err)
+	body := `{"product_id":"` + product.ID + `","purchased_at":"` + cashDay.Format(date.Layout) +
+		`","quantity":"1.50","unit_cost_cents":1000}`
+	request := httptest.NewRequest(http.MethodPost, "/input-purchases", bytes.NewBufferString(body))
+	request.Header.Set("Content-Type", "application/json")
+	request = request.WithContext(auth.WithPrincipal(request.Context(), auth.Principal{UserID: owner}))
+	purchase := httptest.NewRecorder()
+	mux.ServeHTTP(purchase, request)
+	require.Equal(t, http.StatusCreated, purchase.Code, purchase.Body.String())
+
 	get := func(path, userID string) *httptest.ResponseRecorder {
 		return getReport(t, mux, path, userID)
 	}
@@ -172,7 +190,9 @@ func TestPeriodReportIntegration(t *testing.T) {
 	assert.EqualValues(t, 25000, cashSummary.Cash.ReceivedCents)
 	assert.EqualValues(t, 6000, cashSummary.Payroll.PaidCents)
 	assert.EqualValues(t, 9000, cashSummary.Cash.PaidExpensesByCategory["Energia"])
-	assert.EqualValues(t, 10000, cashSummary.Cash.BalanceCents)
+	assert.EqualValues(t, 1500, cashSummary.Cash.PaidExpensesByCategory["Compras de insumos"])
+	assert.EqualValues(t, 10500, cashSummary.Cash.PaidExpensesCents)
+	assert.EqualValues(t, 8500, cashSummary.Cash.BalanceCents)
 	assert.EqualValues(t, -1000, read(owner, cashDay.AddDate(0, 0, 1)).Cash.BalanceCents)
 
 	otherSummary := read(other, cashDay)
@@ -245,7 +265,12 @@ func newReportTestCiphers(t *testing.T) reportCiphers {
 	require.NoError(t, err)
 	expenses, err := despesas.NewCipher(keys)
 	require.NoError(t, err)
-	return reportCiphers{harvest: harvest, dailyWork: dailyWork, payments: payments, sales: sales, expenses: expenses}
+	purchases, err := insumos.NewPurchaseCipher(keys)
+	require.NoError(t, err)
+	return reportCiphers{
+		harvest: harvest, dailyWork: dailyWork, payments: payments,
+		sales: sales, expenses: expenses, purchases: purchases,
+	}
 }
 
 func insertReportPayment(

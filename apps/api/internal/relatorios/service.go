@@ -26,9 +26,13 @@ type expenseReader interface {
 	List(context.Context, string, time.Time, time.Time) ([]despesas.Expense, error)
 }
 
+type purchasePaymentReader interface {
+	ListPaidAmounts(context.Context, string, time.Time, time.Time) ([]int64, error)
+}
+
 func Summarize(
 	ctx context.Context, userID string, period Period, location *time.Location,
-	payroll payrollReader, sales salesReader, expenses expenseReader,
+	payroll payrollReader, sales salesReader, expenses expenseReader, purchases purchasePaymentReader,
 ) (Summary, error) {
 	harvest, team, err := summarizeHarvestAndDue(ctx, userID, period, payroll)
 	if err != nil {
@@ -38,7 +42,7 @@ func Summarize(
 	if err != nil {
 		return Summary{}, err
 	}
-	cash, paidCents, err := summarizeCash(ctx, userID, period, location, payroll, sales, expenses)
+	cash, paidCents, err := summarizeCash(ctx, userID, period, location, payroll, sales, expenses, purchases)
 	if err != nil {
 		return Summary{}, err
 	}
@@ -122,7 +126,7 @@ func summarizeSales(ctx context.Context, userID string, period Period, sales sal
 
 func summarizeCash(
 	ctx context.Context, userID string, period Period, location *time.Location,
-	payroll payrollReader, sales salesReader, expenses expenseReader,
+	payroll payrollReader, sales salesReader, expenses expenseReader, purchases purchasePaymentReader,
 ) (CashSummary, int64, error) {
 	// Pagamentos e recebimentos têm horário efetivo. Despesas seguem a data
 	// civil informada no lançamento e recebem o período original.
@@ -139,6 +143,10 @@ func summarizeCash(
 	if err != nil {
 		return CashSummary{}, 0, err
 	}
+	paidPurchases, err := purchases.ListPaidAmounts(ctx, userID, start, end)
+	if err != nil {
+		return CashSummary{}, 0, err
+	}
 
 	summary := CashSummary{PaidExpensesByCategory: make(map[string]int64)}
 	var sum totals
@@ -149,11 +157,19 @@ func summarizeCash(
 	for _, receipt := range received {
 		sum.add(&summary.ReceivedCents, receipt.AmountCents)
 	}
+	addExpense := func(category string, cents int64) {
+		amount := summary.PaidExpensesByCategory[category]
+		sum.add(&amount, cents)
+		summary.PaidExpensesByCategory[category] = amount
+		sum.add(&summary.PaidExpensesCents, cents)
+	}
 	for _, expense := range spent {
-		amount := summary.PaidExpensesByCategory[expense.Category]
-		sum.add(&amount, expense.AmountCents)
-		summary.PaidExpensesByCategory[expense.Category] = amount
-		sum.add(&summary.PaidExpensesCents, expense.AmountCents)
+		addExpense(expense.Category, expense.AmountCents)
+	}
+	// Cada pagamento entra no caixa pela sua origem financeira. Os movimentos
+	// de estoque nunca participam da soma de despesas.
+	for _, purchase := range paidPurchases {
+		addExpense("Compras de insumos", purchase)
 	}
 
 	if sum.err != nil {
