@@ -25,6 +25,8 @@ services:
     volumes:
       - ./apps/api:/workspace/apps/api
       - go_modules:/go/pkg/mod
+      # O migrador aquece o cache de compilação das dependências que a API também usa.
+      - go_build_cache:/root/.cache/go-build
     environment:
       DATABASE_URL: "postgres://${POSTGRES_USER:?Defina POSTGRES_USER no .env}:${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}@db:5432/${POSTGRES_DB:?Defina POSTGRES_DB no .env}?sslmode=disable"
     depends_on:
@@ -43,6 +45,7 @@ services:
       # A montagem permite que o Air veja imediatamente os arquivos salvos no host.
       - ./apps/api:/workspace/apps/api
       - go_modules:/go/pkg/mod
+      - go_build_cache:/root/.cache/go-build
       # O binário compilado fica fora do checkout para evitar arquivos com dono root no host.
       - api_tmp:/workspace/apps/api/tmp
     environment:
@@ -57,12 +60,12 @@ services:
       # Publica na rede local; use 127.0.0.1 no .env para restringir ao host.
       - "${API_BIND_ADDRESS:-0.0.0.0}:${API_PORT:-8080}:8080"
     healthcheck:
-      # A API só fica pronta depois da compilação inicial do Air e da resposta HTTP.
+      # Com o cache vazio, a primeira compilação do Air pode levar alguns minutos.
       test: ["CMD-SHELL", "api_prefix=$${API_PREFIX%/}; wget -q -O /dev/null \"http://127.0.0.1:8080$${api_prefix}/health\""]
       interval: 5s
       timeout: 3s
       retries: 10
-      start_period: 30s
+      start_period: 4m
     depends_on:
       db:
         condition: service_healthy
@@ -102,5 +105,6 @@ services:
 volumes:
   postgres_data:
   go_modules:
+  go_build_cache:
   api_tmp:
   web_pnpm_modules:

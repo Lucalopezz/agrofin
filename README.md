@@ -53,6 +53,8 @@ compose.yaml           serviços para desenvolvimento local
    curl http://127.0.0.1:8080/api/v1/health
    ```
 
+   A primeira compilação da API pode levar alguns minutos. O migrador e a API compartilham um cache de compilação que é reutilizado nas próximas subidas. Enquanto aguarda, acompanhe com `docker compose logs -f migrate api`.
+
 As portas, o prefixo da API e a origem pública podem ser alterados no `.env`. O cookie de sessão local não usa `Secure` para funcionar em HTTP; a API exige `Secure` quando `PUBLIC_ORIGIN` usa HTTPS. Alterações no código atualizam o frontend e reiniciam a API automaticamente.
 
 ## Comandos úteis
