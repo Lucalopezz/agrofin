@@ -4,8 +4,6 @@ package insumos
 import (
 	"errors"
 	"net/http"
-	"regexp"
-	"strconv"
 	"strings"
 
 	"github.com/lucalopezz/agrofin/apps/api/internal/platform/date"
@@ -21,20 +19,6 @@ type purchaseRequest struct {
 	UnitCostCents int64  `json:"unit_cost_cents"`
 	SupplierName  string `json:"supplier_name"`
 	Notes         string `json:"notes"`
-}
-
-var decimalQuantity = regexp.MustCompile(`^[0-9]{1,12}(\.[0-9]{1,6})?$`)
-
-func parseQuantity(value string) (quantity, bool) {
-	// Limitar os dígitos antes de completar a escala evita arredondar
-	// quantidades durante a conversão ou na coluna NUMERIC(18,6).
-	if !decimalQuantity.MatchString(value) {
-		return 0, false
-	}
-	whole, fractional, _ := strings.Cut(value, ".")
-	fractional += strings.Repeat("0", 6-len(fractional))
-	units, err := strconv.ParseInt(whole+fractional, 10, 64)
-	return quantity(units), err == nil && units > 0
 }
 
 func decodePurchaseRequest(w http.ResponseWriter, r *http.Request) (purchaseInput, bool) {
@@ -61,7 +45,7 @@ func decodePurchaseRequest(w http.ResponseWriter, r *http.Request) (purchaseInpu
 		writeError(w, http.StatusBadRequest, "A data da compra deve usar AAAA-MM-DD")
 		return purchaseInput{}, false
 	}
-	qty, ok := parseQuantity(request.Quantity)
+	qty, ok := ParseQuantity(request.Quantity)
 	if !ok {
 		writeError(w, http.StatusBadRequest, "Informe uma quantidade positiva em texto decimal, com até seis casas decimais")
 		return purchaseInput{}, false

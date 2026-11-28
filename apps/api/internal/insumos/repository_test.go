@@ -204,7 +204,7 @@ func TestProductsIntegration(t *testing.T) {
 		FROM purchase_items i JOIN input_purchases p ON p.id = i.purchase_id
 		WHERE i.purchase_id = $1
 	`, firstPurchase.ID).Scan(&itemID, &unit, &boughtOn, &cost.Ciphertext, &cost.Nonce, &cost.KeyVersion))
-	qty, ok := parseQuantity(firstPurchase.Quantity)
+	qty, ok := ParseQuantity(firstPurchase.Quantity)
 	require.True(t, ok)
 	aad := purchaseUnitCostContext(owner, firstPurchase.ID, itemID, product.ID, boughtOn, qty, unit)
 	cents, err := cipher.Decrypt(aad, cost)

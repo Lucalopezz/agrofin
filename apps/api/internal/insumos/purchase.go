@@ -3,7 +3,6 @@ package insumos
 
 import (
 	"errors"
-	"fmt"
 	"math/big"
 	"time"
 
@@ -15,15 +14,12 @@ var (
 	errPurchaseTotal   = errors.New("insumos: total da compra fora do intervalo")
 )
 
-const (
-	quantityScale    = 1_000_000
-	maxPurchaseCents = 1<<53 - 1 // Limite exato em JSON para o frontend.
-)
+const maxPurchaseCents = 1<<53 - 1 // Limite exato em JSON para o frontend.
 
 type purchaseInput struct {
 	ProductID     string
 	PurchasedAt   time.Time
-	Quantity      quantity
+	Quantity      Quantity
 	UnitCostCents int64
 	SupplierName  string
 	Notes         string
@@ -47,7 +43,7 @@ type protectedPurchase struct {
 	UserID       string
 	ProductID    string
 	PurchasedAt  time.Time
-	Quantity     quantity
+	Quantity     Quantity
 	Unit         string
 	SupplierName string
 	Notes        string
@@ -55,14 +51,7 @@ type protectedPurchase struct {
 	Payment      protectedAmount
 }
 
-// quantity guarda milionésimos da unidade para representar NUMERIC(18,6) exatamente.
-type quantity int64
-
-func (q quantity) String() string {
-	return fmt.Sprintf("%d.%06d", q/quantityScale, q%quantityScale)
-}
-
-func purchaseTotal(q quantity, unitCostCents int64) (int64, error) {
+func purchaseTotal(q Quantity, unitCostCents int64) (int64, error) {
 	// O produto intermediário pode exceder int64. Dividir só depois de somar
 	// meia unidade de escala arredonda o valor positivo ao centavo mais próximo.
 	total := new(big.Int).Mul(big.NewInt(int64(q)), big.NewInt(unitCostCents))

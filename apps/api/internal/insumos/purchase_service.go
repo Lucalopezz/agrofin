@@ -110,7 +110,7 @@ func purchasePaymentContext(userID, purchaseID, paymentID string, paidDay time.T
 }
 
 func purchaseUnitCostContext(
-	userID, purchaseID, itemID, productID string, day time.Time, qty quantity, unit string,
+	userID, purchaseID, itemID, productID string, day time.Time, qty Quantity, unit string,
 ) financialcipher.Context[purchasePurpose] {
 	return financialcipher.Context[purchasePurpose]{
 		Purpose:    "agrofin.input-purchase.unit-cost.v1",
