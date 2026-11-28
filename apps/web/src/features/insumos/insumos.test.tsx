@@ -75,3 +75,30 @@ it('permite repetir uma consulta que falhou sem exibir uma lista vazia', async (
   fireEvent.click(screen.getByRole('button', { name: 'Atualizar lista' }))
   expect(await screen.findByText('Nenhum insumo cadastrado.')).toBeVisible()
 })
+
+it('registra a compra com quantidade fracionada e mostra o total confirmado pela API', async () => {
+  const post = vi.fn(async () => json({ id: 'compra-1', amount_cents: 3125 }, 201))
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options = {}) => {
+    if (String(url).endsWith('/auth/me')) return json({ user: { id: 'cliente', name: 'Cliente' } })
+    if (String(url).endsWith('/input-products')) return json([{
+      id: 'p1', name: 'Adubo', category: 'fertilizante', default_unit: 'kg', stock_control_state: 'pending',
+    }])
+    expect(url).toBe('/api/v1/input-purchases')
+    expect(options.method).toBe('POST')
+    expect(JSON.parse(String(options.body))).toEqual({
+      product_id: 'p1', quantity: '2.5', unit_cost_cents: 1250, purchased_at: '2026-11-20',
+    })
+    return post()
+  })
+  window.history.replaceState(null, '', '#/demo/insumos')
+  renderWithQuery(<SessionProvider><App /></SessionProvider>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Registrar compra de Adubo' }))
+  fireEvent.change(screen.getByLabelText('Data da compra'), { target: { value: '2026-11-20' } })
+  fireEvent.change(screen.getByLabelText('Quantidade (kg)'), { target: { value: '2,5' } })
+  fireEvent.change(screen.getByLabelText('Custo por kg (R$)'), { target: { value: '12,50' } })
+  const form = screen.getByRole('form', { name: 'Compra de Adubo' })
+  fireEvent.submit(form)
+  fireEvent.submit(form)
+  expect(await screen.findByText('Compra de Adubo registrada. Total pago de R$ 31,25.')).toBeVisible()
+  expect(post).toHaveBeenCalledTimes(1)
+})
