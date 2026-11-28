@@ -84,7 +84,7 @@ export function App() {
     pagamentos: <PagamentosPage key={session.user?.id} />,
     vendas: <VendasPage key={session.user?.id} />,
     despesas: <DespesasPage key={session.user?.id} />,
-    insumos: <InsumosPage />,
+    insumos: <InsumosPage key={session.user?.id} />,
     pulverizacoes: <PulverizacoesPage onNavigate={navigate} />,
     calendario: <CalendarioPage />,
     relatorios: (

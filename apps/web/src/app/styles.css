@@ -436,7 +436,8 @@ textarea.form-control { height: auto; min-height: 72px; padding-top: 10px; line-
 .inventory-summary-grid strong { margin-top: 6px; color: #415743; font-size: var(--type-value); }
 .search-button { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid #e3e9e1; border-radius: 7px; color: #7f8b7f; background: #fff; }
 .inventory-list { display: grid; }
-.inventory-row { min-height: 68px; display: grid; grid-template-columns: 35px minmax(150px, 1fr) 115px 104px 25px; align-items: center; gap: 11px; border-bottom: 1px solid #eff1ed; }
+.inventory-row { min-height: 68px; display: grid; grid-template-columns: 35px minmax(0, 1fr) auto; align-items: center; gap: 11px; border-bottom: 1px solid #eff1ed; }
+.inventory-product { overflow-wrap: anywhere; }
 .inventory-row:last-child { border-bottom: 0; }
 .inventory-product-icon { display: grid; width: 33px; height: 33px; place-items: center; border-radius: 9px; color: #5d8a60; background: #eef4e9; }
 .inventory-tone-1 { color: #8c7a55; background: #f6f1e5; }
@@ -612,7 +613,7 @@ textarea.form-control { height: auto; min-height: 72px; padding-top: 10px; line-
   .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dashboard-lower-grid { grid-template-columns: 1fr; }
   .form-page-grid, .sales-page-grid, .spray-page-grid { grid-template-columns: minmax(0, 1.2fr) minmax(220px, .8fr); }
-  .inventory-row { grid-template-columns: 35px minmax(120px, 1fr) 95px 90px 22px; gap: 8px; }
+  .inventory-row { grid-template-columns: 35px minmax(0, 1fr) auto; gap: 8px; }
   .hero-copy h1 { font-size: clamp(49px, 6vw, 67px); }
 }
 
