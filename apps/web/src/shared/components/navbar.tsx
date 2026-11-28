@@ -30,13 +30,13 @@ export function Navbar(props: NavbarProps) {
           <strong>agrofin</strong>
         </div>
         <div className="topbar-context">
-          <span className="context-dot" /> Fazenda Boa Vista
+          <span className="context-dot" /> {props.userName}
           <span className="context-divider">/</span>
           <span>{props.pageLabel}</span>
         </div>
         <div className="topbar-right">
           <span className="demo-pill">
-            <span /> Modo demonstração
+            <span /> Área do cliente
           </span>
           <button
             className="topbar-user"

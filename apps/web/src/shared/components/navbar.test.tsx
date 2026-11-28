@@ -25,7 +25,7 @@ describe('Barra de navegação', () => {
     expect(screen.queryByRole('button', { name: 'Entrar' })).not.toBeInTheDocument()
   })
 
-  it('mantém a saída e o aviso de demonstração no painel', () => {
+  it('identifica a conta e mantém a ação de saída no painel', () => {
     const onLogout = vi.fn()
     render(
       <Navbar
@@ -36,7 +36,8 @@ describe('Barra de navegação', () => {
         leaving={false}
       />,
     )
-    expect(screen.getByText('Modo demonstração')).toBeInTheDocument()
+    expect(screen.getByText('Área do cliente')).toBeInTheDocument()
+    expect(screen.getByText('Ana')).toBeInTheDocument()
     expect(screen.getByText('Colheitas')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }))
     expect(onLogout).toHaveBeenCalledOnce()

@@ -59,7 +59,6 @@ export function DashboardLayout({
   logoutError,
   leaving,
 }: DashboardLayoutProps) {
-  const demo = page === 'pulverizacoes' || page === 'calendario'
   const groups = [...new Set(navigation.map((item) => item.group))]
   const active = navigation.find((item) => item.id === page)
 
@@ -82,10 +81,9 @@ export function DashboardLayout({
             <Leaf size={17} aria-hidden="true" />
           </span>
           <span>
-            <strong>{demo ? 'Fazenda Boa Vista' : userName}</strong>
+            <strong>{userName}</strong>
             <small>{sentenceCase('produção de limão')}</small>
           </span>
-          {demo && <span className="online-dot" title="Demonstração" />}
         </div>
         <nav className="side-navigation">
           {groups.map((group) => (
@@ -159,7 +157,7 @@ export function DashboardLayout({
           {children}
         </main>
         <footer className="demo-footer">
-          <span>{demo ? 'Demonstração agrofin · interface' : 'Agrofin'}</span>
+          <span>Agrofin</span>
           <button onClick={() => onNavigate('landing')}>Voltar à apresentação</button>
         </footer>
       </div>
