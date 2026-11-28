@@ -106,6 +106,13 @@ func run() error {
 	inputService := insumos.NewService(insumos.NewRepository(pool))
 	insumos.RegisterRoutes(apiMux, insumos.NewHandler(inputService), sessionMiddleware.RequireSession)
 
+	purchaseCipher, err := insumos.NewPurchaseCipher(financialKeyring)
+	if err != nil {
+		return err
+	}
+	purchaseService := insumos.NewPurchaseService(insumos.NewPurchaseRepository(pool), purchaseCipher)
+	insumos.RegisterPurchaseRoutes(apiMux, insumos.NewPurchaseHandler(purchaseService), sessionMiddleware.RequireSession)
+
 	rateRepository := colheitas.NewRepository(pool)
 	rateService := colheitas.NewService(rateRepository, rateCipher)
 	harvestService := colheitas.NewHarvestService(rateRepository, rateCipher)

@@ -2,6 +2,7 @@
 package insumos
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -17,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lucalopezz/agrofin/apps/api/internal/auth"
+	"github.com/lucalopezz/agrofin/apps/api/internal/financialcipher"
 )
 
 func TestProductsIntegration(t *testing.T) {
@@ -38,9 +40,13 @@ func TestProductsIntegration(t *testing.T) {
 		// O prazo de limpeza independe da requisição que falhou.
 		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cleanupCancel()
-		_, err := pool.Exec(cleanupCtx, "DELETE FROM input_products WHERE user_id IN (SELECT id FROM users WHERE login_name = ANY($1))", logins)
-		assert.NoError(t, err)
-		_, err = pool.Exec(cleanupCtx, "DELETE FROM users WHERE login_name = ANY($1)", logins)
+		for _, table := range []string{
+			"stock_movements", "input_purchase_payments", "purchase_items", "input_purchases", "input_products",
+		} {
+			_, err := pool.Exec(cleanupCtx, "DELETE FROM "+table+" WHERE user_id IN (SELECT id FROM users WHERE login_name = ANY($1))", logins)
+			assert.NoError(t, err)
+		}
+		_, err := pool.Exec(cleanupCtx, "DELETE FROM users WHERE login_name = ANY($1)", logins)
 		assert.NoError(t, err)
 	})
 
@@ -49,6 +55,12 @@ func TestProductsIntegration(t *testing.T) {
 	mux := http.NewServeMux()
 	auth.RegisterRoutes(mux, auth.NewHandler(authService, auth.HandlerConfig{}), middleware.RequireSession)
 	RegisterRoutes(mux, NewHandler(NewService(NewRepository(pool))), middleware.RequireSession)
+	keys, err := financialcipher.NewKeyring("v1", map[string][]byte{"v1": bytes.Repeat([]byte{7}, 32)})
+	require.NoError(t, err)
+	cipher, err := NewPurchaseCipher(keys)
+	require.NoError(t, err)
+	purchaseRepo := NewPurchaseRepository(pool)
+	RegisterPurchaseRoutes(mux, NewPurchaseHandler(NewPurchaseService(purchaseRepo, cipher)), middleware.RequireSession)
 	server := auth.RequireSameOrigin(origin, mux)
 
 	request := func(method, path, body string, cookie *http.Cookie, sendMarker bool, status int) *httptest.ResponseRecorder {
@@ -132,4 +144,89 @@ func TestProductsIntegration(t *testing.T) {
 		product.ID,
 	).Scan(&movements))
 	assert.Zero(t, movements)
+
+	const purchasePath = "/input-purchases"
+	body := `{"product_id":"` + product.ID + `","purchased_at":"2026-11-20","quantity":"1.25","unit_cost_cents":50}`
+	request(http.MethodPost, purchasePath, body, nil, true, http.StatusUnauthorized)
+	request(http.MethodPost, purchasePath, body, first, false, http.StatusForbidden)
+	request(http.MethodPost, purchasePath, body, second, true, http.StatusNotFound)
+	request(http.MethodPost, purchasePath, strings.Replace(body, "1.25", "1.0000001", 1), first, true, http.StatusBadRequest)
+	request(http.MethodPost, purchasePath, strings.Replace(body, "2026-11-20", "2026-11-31", 1), first, true, http.StatusBadRequest)
+	request(http.MethodPost, purchasePath, strings.Replace(body, "cents\":50", "cents\":0", 1), first, true, http.StatusBadRequest)
+	request(http.MethodPost, purchasePath, strings.TrimSuffix(body, "}")+`,"request_key":"teste"}`, first, true, http.StatusBadRequest)
+
+	var firstPurchase, secondPurchase purchaseResponse
+	response := request(http.MethodPost, purchasePath, body, first, true, http.StatusCreated)
+	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &firstPurchase))
+	assert.Equal(t, "1.250000", firstPurchase.Quantity)
+	assert.Equal(t, "kg", firstPurchase.Unit)
+	assert.EqualValues(t, 63, firstPurchase.AmountCents)
+	assert.Equal(t, "2026-11-20", firstPurchase.PaidAt)
+	response = request(http.MethodPost, purchasePath, body, first, true, http.StatusCreated)
+	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &secondPurchase))
+	assert.NotEqual(t, firstPurchase.ID, secondPurchase.ID)
+
+	// A soma do estoque sozinha não detecta dois pagamentos associados à mesma compra.
+	for _, id := range []string{firstPurchase.ID, secondPurchase.ID} {
+		var linked int
+		require.NoError(t, pool.QueryRow(ctx, `
+			SELECT count(*)
+			FROM purchase_items i
+			JOIN stock_movements m ON m.purchase_item_id = i.id
+			JOIN input_purchase_payments p ON p.purchase_id = i.purchase_id
+			WHERE i.purchase_id = $1 AND i.product_id = $2
+		`, id, product.ID).Scan(&linked))
+		assert.Equal(t, 1, linked)
+	}
+
+	var stock, state string
+	require.NoError(t, pool.QueryRow(ctx, `
+		SELECT count(s.id), sum(s.quantity)::text, p.stock_control_state
+		FROM input_products p JOIN stock_movements s ON p.id = s.product_id
+		WHERE p.id = $1 AND s.source_type = 'purchase'
+		GROUP BY p.id
+	`, product.ID).Scan(&movements, &stock, &state))
+	assert.Equal(t, 2, movements)
+	assert.Equal(t, "2.500000", stock)
+	assert.Equal(t, "pending", state)
+
+	var owner string
+	require.NoError(t, pool.QueryRow(ctx,
+		"SELECT user_id::text FROM input_products WHERE id = $1", product.ID,
+	).Scan(&owner))
+	// Recupera o custo do envelope persistido e confirma que ele depende da linha.
+	var itemID, unit string
+	var boughtOn time.Time
+	var cost protectedAmount
+	require.NoError(t, pool.QueryRow(ctx, `
+		SELECT i.id::text, i.unit, p.purchased_at, i.unit_cost_ciphertext,
+			i.unit_cost_nonce, i.unit_cost_key_version
+		FROM purchase_items i JOIN input_purchases p ON p.id = i.purchase_id
+		WHERE i.purchase_id = $1
+	`, firstPurchase.ID).Scan(&itemID, &unit, &boughtOn, &cost.Ciphertext, &cost.Nonce, &cost.KeyVersion))
+	qty, ok := parseQuantity(firstPurchase.Quantity)
+	require.True(t, ok)
+	aad := purchaseUnitCostContext(owner, firstPurchase.ID, itemID, product.ID, boughtOn, qty, unit)
+	cents, err := cipher.Decrypt(aad, cost)
+	require.NoError(t, err)
+	assert.EqualValues(t, 50, cents)
+	aad.RecordID = uuid.NewString()
+	_, err = cipher.Decrypt(aad, cost)
+	assert.ErrorIs(t, err, financialcipher.ErrInvalidProtected)
+
+	// Forçar uma falha no último INSERT prova que a compra e o estoque também voltam atrás.
+	invalid := protectedPurchase{
+		ID: uuid.NewString(), ItemID: uuid.NewString(), PaymentID: uuid.NewString(),
+		UserID: owner, ProductID: product.ID, PurchasedAt: time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC),
+		Quantity: quantityScale, Unit: "kg",
+		UnitCost: protectedAmount{Ciphertext: []byte{1}, Nonce: []byte{1}, KeyVersion: "v1"},
+	}
+	require.Error(t, purchaseRepo.create(ctx, invalid))
+	var present bool
+	require.NoError(t, pool.QueryRow(ctx, `
+		SELECT EXISTS (SELECT FROM input_purchases WHERE id = $1)
+			OR EXISTS (SELECT FROM purchase_items WHERE id = $2)
+			OR EXISTS (SELECT FROM stock_movements WHERE purchase_item_id = $2)
+	`, invalid.ID, invalid.ItemID).Scan(&present))
+	assert.False(t, present)
 }

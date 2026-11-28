@@ -62,6 +62,10 @@
       "value": "2026-11-30"
     },
     {
+      "key": "product_id",
+      "value": ""
+    },
+    {
       "key": "expense_id",
       "value": ""
     },
@@ -776,6 +780,43 @@
             "body": {
               "mode": "raw",
               "raw": "{\"name\":\"Adubo orgânico\",\"category\":\"fertilizante\",\"default_unit\":\"kg\",\"notes\":\"Aplicação foliar\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Manual - Registrar compra de insumo",
+      "description": "Cada envio aceito cria uma compra à vista, uma entrada de estoque e um pagamento. Execute individualmente.",
+      "item": [
+        {
+          "name": "Registrar compra à vista",
+          "request": {
+            "description": "Copie o ID do insumo para product_id. Informe a quantidade em texto decimal na unidade padrão do insumo e o custo unitário em centavos.",
+            "method": "POST",
+            "url": "{{base_url}}/input-purchases",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Agrofin-Request",
+                "value": "1"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"product_id\":\"{{product_id}}\",\"purchased_at\":\"2026-11-20\",\"quantity\":\"2.5\",\"unit_cost_cents\":1200,\"supplier_name\":\"Fornecedor local\",\"notes\":\"Compra à vista\"}",
               "options": {
                 "raw": {
                   "language": "json"
