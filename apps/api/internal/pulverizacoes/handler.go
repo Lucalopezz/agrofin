@@ -1,4 +1,4 @@
-// Registra e atende a criação de pulverizações pela conta autenticada.
+// Registra as rotas de criação e consulta de pulverizações da conta autenticada.
 package pulverizacoes
 
 import (
@@ -10,6 +10,23 @@ import (
 
 func RegisterRoutes(mux *http.ServeMux, pool *pgxpool.Pool, requireSession func(http.Handler) http.Handler) {
 	repo := repository{pool: pool}
+	mux.Handle("GET /spray-applications", requireSession(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		principal, ok := auth.PrincipalFromContext(r.Context())
+		if !ok {
+			writeError(w, http.StatusUnauthorized, "Autenticação necessária")
+			return
+		}
+		start, end, ok := decodePeriod(w, r)
+		if !ok {
+			return
+		}
+		applications, err := repo.list(r.Context(), principal.UserID, start, end)
+		if err != nil {
+			writePersistenceError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, applications)
+	})))
 	mux.Handle("POST /spray-applications", requireSession(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		principal, ok := auth.PrincipalFromContext(r.Context())
 		if !ok {

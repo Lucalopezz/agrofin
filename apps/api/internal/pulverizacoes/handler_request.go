@@ -1,16 +1,33 @@
-// Valida a data civil, a observação e as quantidades informadas por produto.
+// Valida períodos de consulta e os campos enviados ao registrar uma pulverização.
 package pulverizacoes
 
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"strings"
+	"time"
 
 	"github.com/lucalopezz/agrofin/apps/api/internal/insumos"
 	"github.com/lucalopezz/agrofin/apps/api/internal/platform/date"
 	"github.com/lucalopezz/agrofin/apps/api/internal/platform/httpjson"
 	"github.com/lucalopezz/agrofin/apps/api/internal/platform/uuid"
 )
+
+func decodePeriod(w http.ResponseWriter, r *http.Request) (time.Time, time.Time, bool) {
+	query, err := url.ParseQuery(r.URL.RawQuery)
+	if err != nil || len(query) != 2 || len(query["start_date"]) != 1 || len(query["end_date"]) != 1 {
+		writeError(w, http.StatusBadRequest, "Informe start_date e end_date uma única vez")
+		return time.Time{}, time.Time{}, false
+	}
+	start, startErr := date.Parse(query.Get("start_date"))
+	end, endErr := date.Parse(query.Get("end_date"))
+	if startErr != nil || endErr != nil || start.IsZero() || end.IsZero() || end.Before(start) {
+		writeError(w, http.StatusBadRequest, "Informe um período válido em AAAA-MM-DD")
+		return time.Time{}, time.Time{}, false
+	}
+	return start, end, true
+}
 
 type applicationRequest struct {
 	AppliedAt string `json:"applied_at"`

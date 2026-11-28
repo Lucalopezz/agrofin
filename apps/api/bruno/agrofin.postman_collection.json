@@ -828,6 +828,14 @@
       ]
     },
     {
+      "name": "Consultar pulverizações por período",
+      "request": {
+        "description": "Consulta data, observação, produtos e quantidades de pulverizações da conta em um período inclusivo.",
+        "method": "GET",
+        "url": "{{base_url}}/spray-applications?start_date=2026-11-01&end_date=2026-11-30"
+      }
+    },
+    {
       "name": "Manual - Registrar pulverização",
       "description": "Execute individualmente. Cada envio aceito registra uma pulverização e o consumo de cada insumo.",
       "item": [

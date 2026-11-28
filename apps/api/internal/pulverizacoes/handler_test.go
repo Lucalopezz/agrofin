@@ -1,4 +1,4 @@
-// Verifica a validação HTTP e a persistência atômica do consumo entre contas.
+// Verifica a gravação do consumo e a consulta de pulverizações por conta.
 package pulverizacoes
 
 import (
@@ -115,4 +115,38 @@ func TestCreateApplicationIntegration(t *testing.T) {
     `, created.ID, owner, liters, kilos).Scan(&matches)
 	require.NoError(t, err)
 	assert.Equal(t, 2, matches)
+
+	// O mesmo dia inclui aplicações de várias contas, mas só a própria conta pode lê-las.
+	otherBody := fmt.Sprintf(`{"applied_at":"2026-11-21","inputs":[{"product_id":%q,"quantity":"1"}]}`, foreign)
+	require.Equal(t, http.StatusCreated, postApplication(mux, other, otherBody).Code)
+	laterBody := strings.Replace(body, "2026-11-21", "2026-11-22", 1)
+	require.Equal(t, http.StatusCreated, postApplication(mux, owner, laterBody).Code)
+
+	get := func(userID, query string, status int) *httptest.ResponseRecorder {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodGet, "/spray-applications?"+query, nil)
+		req = req.WithContext(auth.WithPrincipal(req.Context(), auth.Principal{UserID: userID}))
+		res := httptest.NewRecorder()
+		mux.ServeHTTP(res, req)
+		require.Equal(t, status, res.Code, res.Body.String())
+		return res
+	}
+	const singleDay = "start_date=2026-11-21&end_date=2026-11-21"
+	get("", singleDay, http.StatusUnauthorized)
+	get(owner, "start_date=2026-11-22&end_date=2026-11-21", http.StatusBadRequest)
+	get(owner, singleDay+"&start_date=2026-11-20", http.StatusBadRequest)
+	empty := get(owner, "start_date=2026-11-23&end_date=2026-11-30", http.StatusOK)
+	assert.JSONEq(t, "[]", empty.Body.String())
+
+	history := get(owner, singleDay, http.StatusOK)
+	var records []applicationRecord
+	require.NoError(t, json.Unmarshal(history.Body.Bytes(), &records))
+	require.Len(t, records, 1)
+	assert.Equal(t, created.ID, records[0].ID)
+	assert.Equal(t, "2026-11-21", records[0].AppliedAt)
+	assert.Equal(t, "Pomar", records[0].Notes)
+	assert.ElementsMatch(t, []usedInput{
+		{ProductID: liters, ProductName: "Produto", Quantity: "0.000001", Unit: "L"},
+		{ProductID: kilos, ProductName: "Produto", Quantity: "3.500000", Unit: "kg"},
+	}, records[0].Inputs)
 }
