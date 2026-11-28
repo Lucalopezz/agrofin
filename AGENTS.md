@@ -16,6 +16,7 @@ Use [histórias de usuário](docs/historias-de-usuario.md), [requisitos](docs/re
 - Qualquer cliente pode criar uma conta e ser o gerente dos próprios dados. O sistema aceita vários clientes; cada usuário gerencia apenas seus funcionários e lançamentos, vinculados por `user_id`. Funcionários não possuem login. A equipe de cada semana resulta dos lançamentos daquela semana; não criar cadastro semanal nem desativar automaticamente quem não trabalhou em uma semana.
 - Ausência de lançamento em um dia não representa falta nem gera penalidade.
 - Valores financeiros exigem proteção contra vazamento isolado do banco. Não introduzir persistência em texto claro de tarifas, preços, pagamentos, recebimentos ou despesas. Consultar a skill de dados financeiros antes de alterar essa área.
+- Em fluxos de lançamento, cada POST aceito cria um registro. Só introduza chave de idempotência ou tratamento específico de reenvio se o usuário pedir. No frontend, bloqueie novo envio enquanto aguarda a resposta e preserve o rascunho em caso de falha. Use transações para manter juntas as gravações de um mesmo lançamento.
 - Em textos de produto e documentação, usar **cliente** para o administrador da produção. Não registrar relação familiar ou dados pessoais do caso que motivou o projeto.
 - Documentação e interface em português, acompanhando o material atual. Identificadores de código podem usar inglês.
 - Começar toda frase, título, rótulo, botão e mensagem visível na interface com letra maiúscula. Usar capitalização de frase, sem colocar todas as palavras em maiúscula.

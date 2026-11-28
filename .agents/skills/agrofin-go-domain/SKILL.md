@@ -11,8 +11,9 @@ Leia [o contexto](../../../CONTEXT.md), os [requisitos](../../../docs/requisitos
 
 - Colheita de funcionário usa normal/moagem; venda ao barracão usa exportação/mercado/moagem. Não converta uma classificação na outra sem dado explícito.
 - Fotografe a tarifa aplicada a cada colheita para que uma mudança posterior não altere o passado. Separe diária de quantidade de caixas.
-- Semana e funcionário delimitam o valor devido. Um dia sem lançamento não é ausência penalizável. Pagamentos parciais reduzem o saldo, e tentativas duplicadas não devem criar nova saída.
-- Desconto de venda altera o valor líquido vendido; recebimento é um evento separado. Compra de insumo afeta despesa e estoque uma única vez; pulverização afeta uso de estoque, sem repetir a despesa.
+- Semana e funcionário delimitam o valor devido. Um dia sem lançamento não é ausência penalizável. Pagamentos parciais reduzem o saldo.
+- Cada POST de lançamento aceito cria um registro. Chaves de idempotência e tratamento de reenvio dependem de pedido explícito. O frontend bloqueia novo envio enquanto aguarda a resposta e preserva o rascunho em caso de falha.
+- Desconto de venda altera o valor líquido vendido e recebimento é um evento separado. Cada compra à vista grava sua entrada de estoque e seu pagamento juntos. Uma pulverização afeta o estoque e a saída de caixa permanece vinculada ao pagamento da compra.
 - Para uma correção após pagamento ou recebimento, preserve rastreabilidade e mostre o novo saldo. Consulte as decisões pendentes quando o comportamento ainda não estiver definido.
 
 ## organizar a implementação
