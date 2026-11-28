@@ -20,6 +20,7 @@ import (
 	"github.com/lucalopezz/agrofin/apps/api/internal/insumos"
 	"github.com/lucalopezz/agrofin/apps/api/internal/pagamentos"
 	"github.com/lucalopezz/agrofin/apps/api/internal/platform/postgres"
+	"github.com/lucalopezz/agrofin/apps/api/internal/pulverizacoes"
 	"github.com/lucalopezz/agrofin/apps/api/internal/vendas"
 )
 
@@ -105,6 +106,8 @@ func run() error {
 
 	inputService := insumos.NewService(insumos.NewRepository(pool))
 	insumos.RegisterRoutes(apiMux, insumos.NewHandler(inputService), sessionMiddleware.RequireSession)
+
+	pulverizacoes.RegisterRoutes(apiMux, pool, sessionMiddleware.RequireSession)
 
 	purchaseCipher, err := insumos.NewPurchaseCipher(financialKeyring)
 	if err != nil {

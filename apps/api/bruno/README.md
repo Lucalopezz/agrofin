@@ -71,6 +71,7 @@ Em **Manual - Gerenciar despesas**, a atualização por `PUT` substitui todos os
 2. Envie **07.9 - Listar insumos** com a mesma sessão para conferir o cadastro. A consulta ordena por nome e ID. Com uma segunda conta recém-criada, a mesma consulta retorna `[]`.
 3. Copie o `id` retornado para `product_id` e envie **Manual - Registrar compra de insumo → Registrar compra à vista** com sessão ativa. Informe `purchased_at` em `AAAA-MM-DD`, `quantity` em texto decimal com ponto (por exemplo, `"2.5"`) e `unit_cost_cents` em centavos inteiros. `supplier_name` e `notes` são opcionais. A resposta `201` inclui a unidade do cadastro e o total pago. Cada envio aceito grava uma compra. Execute individualmente e evite rodar a coleção inteira pelo runner.
 4. Abra **Consultar resumo de produção e caixa** para o dia da compra. O total pago aparece em `cash.paid_expenses_by_category`, na categoria **Compras de insumos**.
+5. Para registrar o uso, envie **Manual - Registrar pulverização → Registrar pulverização** com sessão ativa. Preencha `applied_at` e inclua em `inputs` uma linha por produto com `product_id` e `quantity` na unidade cadastrada. A observação é opcional. A resposta `201` contém o `id` da pulverização.
 
 ## Produção e caixa por período
 

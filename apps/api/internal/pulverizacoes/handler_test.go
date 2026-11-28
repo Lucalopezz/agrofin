@@ -1,0 +1,118 @@
+// Verifica a validação HTTP e a persistência atômica do consumo entre contas.
+package pulverizacoes
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/lucalopezz/agrofin/apps/api/internal/auth"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func postApplication(mux *http.ServeMux, userID, body string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(http.MethodPost, "/spray-applications", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req = req.WithContext(auth.WithPrincipal(req.Context(), auth.Principal{UserID: userID}))
+	res := httptest.NewRecorder()
+	mux.ServeHTTP(res, req)
+	return res
+}
+
+func TestRejectInvalidApplication(t *testing.T) {
+	mux := http.NewServeMux()
+	RegisterRoutes(mux, nil, func(h http.Handler) http.Handler { return h })
+	id := uuid.NewString()
+	item := fmt.Sprintf(`{"product_id":%q,"quantity":"1"}`, id)
+	for _, tt := range []struct{ name, day, items string }{
+		{"data inválida", "2026-02-30", item},
+		{"sem itens", "2026-11-20", ""},
+		{"produto repetido", "2026-11-20", item + "," + item},
+		{"produto inválido", "2026-11-20", strings.Replace(item, id, "inválido", 1)},
+		{"quantidade zero", "2026-11-20", strings.Replace(item, `"1"`, `"0"`, 1)},
+		{"precisão excessiva", "2026-11-20", strings.Replace(item, `"1"`, `"1.0000001"`, 1)},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			body := fmt.Sprintf(`{"applied_at":%q,"inputs":[%s]}`, tt.day, tt.items)
+			assert.Equal(t, http.StatusBadRequest, postApplication(mux, id, body).Code)
+		})
+	}
+	assert.Equal(t, http.StatusUnauthorized, postApplication(mux, "", "{}").Code)
+}
+
+func TestCreateApplicationIntegration(t *testing.T) {
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("configure TEST_DATABASE_URL com um banco migrado")
+	}
+	ctx := t.Context()
+	pool, err := pgxpool.New(ctx, url)
+	require.NoError(t, err)
+	t.Cleanup(pool.Close)
+	owner, other := uuid.NewString(), uuid.NewString()
+	t.Cleanup(func() {
+		// Os dados deste teste podem coexistir com outras contas no mesmo banco.
+		for _, table := range []string{"stock_movements", "spraying_inputs", "spray_applications", "input_products"} {
+			_, err := pool.Exec(context.Background(), "DELETE FROM "+table+" WHERE user_id IN ($1,$2)", owner, other)
+			assert.NoError(t, err)
+		}
+		_, err := pool.Exec(context.Background(), "DELETE FROM users WHERE id IN ($1,$2)", owner, other)
+		assert.NoError(t, err)
+	})
+	for _, id := range []string{owner, other} {
+		_, err := pool.Exec(ctx, "INSERT INTO users (id,login_name,name,password_hash) VALUES ($1,$2,'Teste','teste')", id, "pulv-"+id)
+		require.NoError(t, err)
+	}
+	product := func(userID, unit string) string {
+		t.Helper()
+		var id string
+		err := pool.QueryRow(ctx, `
+            INSERT INTO input_products (user_id,name,category,default_unit)
+            VALUES ($1,'Produto','defensivo',$2) RETURNING id`, userID, unit).Scan(&id)
+		require.NoError(t, err)
+		return id
+	}
+	liters, kilos, foreign := product(owner, "L"), product(owner, "kg"), product(other, "g")
+	mux := http.NewServeMux()
+	RegisterRoutes(mux, pool, func(h http.Handler) http.Handler { return h })
+	body := fmt.Sprintf(`{"applied_at":"2026-11-21","notes":" Pomar ","inputs":[
+        {"product_id":%q,"quantity":"0.000001"},{"product_id":%q,"quantity":"3.5"}]}`, liters, kilos)
+	for _, badID := range []string{foreign, uuid.NewString()} {
+		res := postApplication(mux, owner, strings.Replace(body, kilos, badID, 1))
+		require.Equal(t, http.StatusNotFound, res.Code, res.Body.String())
+	}
+	// O segundo item inválido deve desfazer tanto o cabeçalho como o primeiro uso.
+	for _, table := range []string{"spray_applications", "spraying_inputs", "stock_movements"} {
+		var count int
+		require.NoError(t, pool.QueryRow(ctx, "SELECT count(*) FROM "+table+" WHERE user_id=$1", owner).Scan(&count))
+		require.Zero(t, count)
+	}
+	res := postApplication(mux, owner, body)
+	require.Equal(t, http.StatusCreated, res.Code, res.Body.String())
+	var created struct {
+		ID string `json:"id"`
+	}
+	require.NoError(t, json.Unmarshal(res.Body.Bytes(), &created))
+	require.NoError(t, uuid.Validate(created.ID))
+	var matches int
+	err = pool.QueryRow(ctx, `
+        SELECT count(*) FROM spray_applications a
+        JOIN spraying_inputs i ON i.spray_application_id=a.id
+        JOIN input_products p ON p.id=i.product_id
+        JOIN stock_movements m ON m.spraying_input_id=i.id
+        WHERE a.id=$1 AND a.user_id=$2 AND a.applied_at='2026-11-21' AND a.notes='Pomar'
+          AND m.movement_date=a.applied_at AND m.quantity=-i.quantity AND m.source_type='spraying'
+          AND m.unit=i.unit AND i.unit=p.default_unit AND p.stock_control_state='pending'
+          AND ((p.id=$3 AND i.quantity=0.000001) OR (p.id=$4 AND i.quantity=3.5))
+    `, created.ID, owner, liters, kilos).Scan(&matches)
+	require.NoError(t, err)
+	assert.Equal(t, 2, matches)
+}

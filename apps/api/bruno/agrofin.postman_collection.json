@@ -828,6 +828,43 @@
       ]
     },
     {
+      "name": "Manual - Registrar pulverização",
+      "description": "Execute individualmente. Cada envio aceito registra uma pulverização e o consumo de cada insumo.",
+      "item": [
+        {
+          "name": "Registrar pulverização",
+          "request": {
+            "description": "Informe a data e a quantidade usada na unidade padrão de cada produto cadastrado.",
+            "method": "POST",
+            "url": "{{base_url}}/spray-applications",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Agrofin-Request",
+                "value": "1"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"applied_at\":\"2026-11-20\",\"inputs\":[{\"product_id\":\"{{product_id}}\",\"quantity\":\"1.25\"}],\"notes\":\"Aplicação no pomar\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Manual - Gerenciar despesas",
       "description": "Escritas persistentes; execute individualmente, nunca pelo runner. Copie o ID para expense_id. Cada cadastro cria uma despesa.",
       "item": [

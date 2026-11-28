@@ -408,7 +408,7 @@ Cada etapa deve ser revisada antes de avançar à seguinte. A reativação e o f
 | 1. base técnica | React e Go sob a mesma origem, PostgreSQL, cadastro/Argon2id, sessão em cookie, proteção de origem e middleware que protege as rotas privadas estão disponíveis. |
 | 2. primeiro fluxo completo | Cadastrar funcionário e tarifa, registrar caixas e diárias, ver resumo semanal e registrar pagamento. Validar os exemplos de cálculo dos [critérios de aceite](criterios-de-aceite.md). |
 | 3. vendas e despesas | Registrar venda por classificação, desconto e recebimento; registrar energia e demais despesas; mostrar painel com vendido, recebido, devido, pago e saldo de caixa separados. |
-| 4. insumos e calendário | Cadastro de produtos e registro de compras à vista com entrada de estoque estão implementados na API. Cadastro rápido durante a pulverização, registro de pulverizações e calendário lunar seguem propostos. |
+| 4. insumos e calendário | Cadastro de produtos e registro de compras à vista com entrada de estoque estão implementados na API. A API registra pulverizações com produtos cadastrados e suas saídas de estoque. Cadastro rápido na tela, histórico e calendário lunar seguem propostos. |
 | 5. uso real | Observar o registro de uma semana com o cliente, corrigir rótulos e passos difíceis e conferir resultados com os controles que ele já usa. |
 
 O primeiro fluxo completo é o **MVP de validação**: já resolve a rotina de maior frequência e permite descobrir cedo se o lançamento por funcionário e o fechamento semanal estão simples o bastante.
@@ -439,6 +439,7 @@ GET            ${API_PREFIX}/expenses              # consulta por período inclu
 PUT            ${API_PREFIX}/expenses/{id}         # substituição dos dados
 DELETE         ${API_PREFIX}/expenses/{id}         # exclusão da despesa
 POST           ${API_PREFIX}/input-purchases       # compra à vista com entrada de estoque e pagamento
+POST           ${API_PREFIX}/spray-applications    # pulverização com saídas de estoque
 ```
 
 O servidor calcula totais e saldos, e o frontend apresenta o resultado. Cada POST de lançamento aceito cria um registro. Só adotar chave de idempotência ou lógica de reenvio mediante pedido explícito. Na interface, desabilitar o envio enquanto aguarda e preservar o rascunho em caso de falha. Usar transação para gravações relacionadas.
