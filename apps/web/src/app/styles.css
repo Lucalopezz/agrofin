@@ -283,6 +283,8 @@ textarea.form-control { height: auto; min-height: 72px; padding-top: 10px; line-
 .money-cell { color: #344b39 !important; font-weight: 650; }
 .table-mobile-list { display: none; }
 .spray-history-list { display: block; }
+.spray-products { margin: 4px 0 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.spray-notes { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .table-footnote { padding-top: 12px; margin-top: 5px; display: flex; gap: 7px; align-items: center; border-top: 1px solid #eff2ec; color: #969f94; font-size: var(--type-caption); }
 .table-footnote > span { display: grid; width: 14px; height: 14px; place-items: center; border: 1px solid #cad7c6; border-radius: 50%; color: #779170; font-size: var(--type-caption); }
 
@@ -466,14 +468,14 @@ textarea.form-control { height: auto; min-height: 72px; padding-top: 10px; line-
 .ingredient-check input:checked + .custom-check { border-color: #5b8b5d; color: #fff; background: #5b8b5d; }
 .ingredient-check input:focus-visible + .custom-check { outline: 3px solid #b4d3ac; outline-offset: 2px; }
 .ingredient-name { min-width: 0; }
-.ingredient-name strong, .ingredient-name small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ingredient-name strong, .ingredient-name small { display: block; overflow-wrap: anywhere; }
 .ingredient-name strong { color: #506050; font-size: var(--type-body); }
 .ingredient-name small { margin-top: 4px; color: #637064; font-size: var(--type-caption); }
-.ingredient-amount { width: 100px; flex: 0 0 auto; position: relative; display: flex; align-items: center; }
-.ingredient-amount .form-control { height: 34px; padding-right: 33px; font-size: var(--type-body); }
-.ingredient-amount > span { position: absolute; right: 9px; color: #929c91; font-size: var(--type-caption); }
+.ingredient-amount { width: 136px; flex: 0 0 auto; display: flex; align-items: center; gap: 6px; }
+.ingredient-amount .form-control { height: 40px; min-width: 0; padding-inline: 8px; font-size: var(--type-body); }
+.ingredient-amount > span { flex: 0 0 auto; max-width: 48px; overflow-wrap: anywhere; color: #637064; font-size: var(--type-caption); }
 .inline-add { min-height: 35px; display: flex; align-items: center; gap: 7px; border: 0; color: #59855b; background: transparent; text-align: left; font-size: var(--type-label); }
-.quick-add-form { padding: 12px; display: grid; gap: 11px; border: 1px dashed #cddcc8; border-radius: 9px; background: #f8faf5; }
+.quick-add-form { margin-top: 12px; padding: 12px; display: grid; gap: 11px; border: 1px dashed #cddcc8; border-radius: 9px; background: #f8faf5; }
 .quick-add-form > div:first-child strong, .quick-add-form > div:first-child small { display: block; }
 .quick-add-form > div:first-child strong { color: #4c614e; font-size: var(--type-body); }
 .quick-add-form > div:first-child small { margin-top: 4px; color: #637064; font-size: var(--type-caption); }
@@ -755,8 +757,8 @@ textarea.form-control { height: auto; min-height: 72px; padding-top: 10px; line-
   .inventory-row .inventory-more { display: none; }
   .inventory-product { align-self: end; }
   .ingredient-row { min-height: 57px; padding: 7px; gap: 6px; }
-  .ingredient-amount { width: 82px; }
-  .ingredient-amount .form-control { height: 38px; }
+  .ingredient-amount { width: 126px; }
+  .ingredient-amount .form-control { height: 44px; }
   .quick-add-fields { grid-template-columns: 1fr; }
   .calendar-legend { gap: 8px; }
   .calendar-day, .calendar-empty { min-height: 65px; padding: 4px 3px; }

@@ -25,6 +25,14 @@ export function isPeriod(period: Period) {
     period.start_date <= period.end_date
 }
 
+export function monthPeriod(month: string): Period {
+  const start_date = `${month}-01`
+  const lastDay = new Date(`${start_date}T00:00:00Z`)
+  // Dia zero do mês seguinte é o último dia do mês consultado.
+  lastDay.setUTCMonth(lastDay.getUTCMonth() + 1, 0)
+  return { start_date, end_date: lastDay.toISOString().slice(0, 10) }
+}
+
 export function displayDate(date: string) {
   return date.split('-').reverse().join('/')
 }

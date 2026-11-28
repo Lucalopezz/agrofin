@@ -14,6 +14,7 @@ import { InsumosPage } from '@/features/insumos/pages/insumos-page'
 import { PulverizacoesPage } from '@/features/pulverizacoes/pages/pulverizacoes-page'
 import { CalendarioPage } from '@/features/calendario/pages/calendario-page'
 import { RelatoriosPage } from '@/features/relatorios/pages/relatorios-page'
+import { isCivilDate } from '@/shared/lib/period'
 import { periodFromHash } from '@/features/relatorios/lib/period'
 
 type Route = DemoPage | 'landing' | 'login' | 'register'
@@ -66,6 +67,7 @@ export function App() {
     finally { setLeaving(false) }
   }
 
+  const calendarDate = new URLSearchParams(hash.split('?')[1]).get('date') ?? ''
   const pageContent = {
     inicio: (
       <DashboardPage
@@ -85,8 +87,11 @@ export function App() {
     vendas: <VendasPage key={session.user?.id} />,
     despesas: <DespesasPage key={session.user?.id} />,
     insumos: <InsumosPage key={session.user?.id} />,
-    pulverizacoes: <PulverizacoesPage onNavigate={navigate} />,
-    calendario: <CalendarioPage />,
+    pulverizacoes: <PulverizacoesPage key={session.user?.id} />,
+    calendario: <CalendarioPage
+      key={`${session.user?.id}/${hash}`}
+      initialDate={isCivilDate(calendarDate) ? calendarDate : undefined}
+    />,
     relatorios: (
       <RelatoriosPage
         key={`${session.user?.id}/${hash}`}
