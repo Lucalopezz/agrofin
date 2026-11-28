@@ -4,6 +4,7 @@ import { privateQueries } from '@/app/query-client'
 import { useSession } from '@/features/auth/session-context'
 import { ApiError } from '@/shared/lib/api-client'
 import { createProduct, listProducts } from '../api/products'
+import type { Product } from '../types'
 
 const productsKey = (userId?: string) => [...privateQueries, userId, 'input-products'] as const
 
@@ -29,10 +30,15 @@ export function useCreateProduct() {
     mutationFn: createProduct,
     gcTime: 0,
     retry: false,
-    onSuccess: async () => {
+    onSuccess: async (product) => {
       // Uma leitura iniciada antes do POST pode trazer uma lista sem o novo insumo.
       const filter = { queryKey: productsKey(user?.id) }
       await client.cancelQueries(filter)
+      // O cadastro confirmado fica disponível mesmo se a atualização da lista falhar.
+      client.setQueryData<Product[]>(filter.queryKey, (current) => [
+        ...(current ?? []).filter((item) => item.id !== product.id),
+        product,
+      ])
       await client.invalidateQueries(filter)
     },
     onError: (error) => {

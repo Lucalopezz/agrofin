@@ -5,10 +5,10 @@ import {
 import { Button } from '@/shared/components/ui/button'
 import { ApiError } from '@/shared/lib/api-client'
 import { useCreateProduct } from '../hooks/use-products'
-import type { ProductInput } from '../types'
+import type { Product, ProductInput } from '../types'
 
 type Props = {
-  onSaved: () => void
+  onSaved: (product: Product) => void
   onCancel: () => void
 }
 
@@ -27,19 +27,19 @@ export function ProductForm({ onSaved, onCancel }: Props) {
     if (!valid || lock.current) return
     lock.current = true
     try {
-      await write.mutateAsync({
+      const product = await write.mutateAsync({
         name: name.trim(),
         category,
         default_unit: unit.trim(),
         notes: notes.trim() || undefined,
       })
+      onSaved(product)
     } catch {
       // O erro fica no formulário e o rascunho continua disponível para conferência.
       return
     } finally {
       lock.current = false
     }
-    onSaved()
   }
 
   return (
