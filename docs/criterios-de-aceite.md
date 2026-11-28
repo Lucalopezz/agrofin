@@ -210,13 +210,14 @@ Na coleção Postman v2.1, a consulta de período está em **07.7 - Listar venda
 - `GET /reports/period-summary` exige sessão e recebe `start_date` e `end_date` inclusivos. Em um período vazio, as somas são zero e o preço médio é `null`.
 - Vendas seguem a data da venda. Colheitas e diárias seguem a data em que o trabalho foi realizado. Recebimentos e pagamentos à equipe usam seus instantes no fuso `America/Sao_Paulo`. Despesas seguem o dia informado no lançamento.
 - Relatórios permite abrir os lançamentos de origem e exportar os totais do mesmo intervalo em CSV. O Início mostra o resumo da semana.
-- A integração do pagamento de compras de insumos depende do fluxo de compra e estoque.
+- Compras à vista de insumos entram em despesas pagas no resumo de caixa pela data do pagamento. O detalhamento de despesas gerais continua em `GET /expenses`.
 
 ## Insumos e calendário
 
 ### HU-11 a HU-13 — estoque e pulverização
 
-- Uma compra com quantidade e unidade atualiza o saldo do insumo uma única vez e registra a despesa correspondente uma única vez.
+- Cada POST aceito de compra à vista gera uma compra, uma entrada na unidade padrão do insumo e um pagamento, no mesmo dia e na mesma transação. Dois envios aceitos com os mesmos dados criam duas compras, cada uma com a sua entrada e o seu pagamento.
+- Se o estoque do produto está pendente de conferência, uma compra registra a quantidade recebida e preserva esse estado.
 - Ao registrar pulverização, o cliente escolhe insumos existentes e informa a quantidade de cada um; o evento aparece no histórico e no calendário.
 - Se o insumo não existir, o cliente o cadastra sem perder a data e os demais campos da pulverização.
 - Se não souber o saldo anterior do insumo recém-cadastrado, o uso fica registrado e o estoque é sinalizado como pendente de conferência.

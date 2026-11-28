@@ -37,7 +37,7 @@ As 22 tabelas abaixo são criadas pelas oito migrações. O diagrama mostra as c
 | `input_products` | `id`, `user_id`, `name`, `category`, `default_unit`, `notes` opcional, `stock_control_state` | Cadastro de fertilizantes e defensivos. O controle fica `pending` enquanto o saldo inicial for desconhecido. |
 | `input_purchases` | `id`, `user_id`, `purchased_at`, fornecedor opcional, observação | Cabeçalho de uma compra de insumos. A data da compra fica separada da data em que foi paga. |
 | `purchase_items` | `id`, `user_id`, `purchase_id`, `product_id`, quantidade, unidade, custo unitário cifrado | Detalha o que entrou no estoque e o custo por produto. |
-| `input_purchase_payments` | `id`, `user_id`, `purchase_id`, `paid_at`, valor cifrado | Registra saídas de caixa de compras, permitindo pagamento imediato, parcial ou a prazo. Para compra imediata, cria-se um pagamento junto com a compra. |
+| `input_purchase_payments` | `id`, `user_id`, `purchase_id`, `paid_at`, valor cifrado | A compra à vista cria um pagamento com o dia da compra. O resumo de caixa usa essa tabela como origem. |
 | `spray_applications` | `id`, `user_id`, `applied_at`, observações | Evento de pulverização que aparece no histórico e no calendário. |
 | `spraying_inputs` | `id`, `user_id`, `spray_application_id`, `product_id`, quantidade usada, unidade | Insumos usados em uma pulverização. Permite cadastrar e selecionar um novo produto sem perder o formulário atual. |
 | `stock_movements` | `id`, `user_id`, `product_id`, `movement_date`, quantidade com sinal, `source_type`, `purchase_item_id` ou `spraying_input_id` | Livro de estoque: compra, saldo inicial, uso ou ajuste. Compra e uso têm referência única à linha de origem; o saldo vem da soma dos movimentos. |
@@ -147,7 +147,7 @@ As migrações `00001` a `00009` criam as tabelas em ordem de dependência e adi
 
 No desenvolvimento local, `docker compose up -d --wait` inicia PostgreSQL, aplica as versões pendentes e depois inicia a API. Após adicionar outra migração, execute `docker compose run --rm migrate` para aplicá-la mesmo que o contêiner anterior já tenha terminado. Use `docker compose run --rm migrate go run ./cmd/migrate status` para consultar as versões.
 
-Pagamentos, recebimentos e despesas não usam chave de idempotência: cada envio aceito cria um lançamento. `period_end` é o limite exclusivo dos períodos de pagamento. O front escolhe e envia o intervalo; a API não presume início de semana.
+Cada POST aceito de pagamento, recebimento, despesa ou compra cria um lançamento sem chave de idempotência. A referência única da entrada de estoque é para a linha da compra gravada. Duas compras com dados iguais têm linhas e movimentos próprios. `period_end` é o limite exclusivo dos períodos de pagamento. O front escolhe e envia o intervalo sem início de semana presumido pela API.
 
 ## Decisões confirmadas e pontos em aberto
 
