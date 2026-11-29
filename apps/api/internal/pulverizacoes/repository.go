@@ -14,6 +14,7 @@ import (
 type application struct {
 	appliedAt time.Time
 	notes     string
+	moonPhase *string
 	inputs    []input
 }
 
@@ -31,9 +32,9 @@ func (repo repository) create(ctx context.Context, userID string, app applicatio
 	// Se um produto faltar, a transação desfaz inclusive as saídas dos itens anteriores.
 	err := pgx.BeginFunc(ctx, repo.pool, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `
-            INSERT INTO spray_applications (user_id, applied_at, notes)
-            VALUES ($1, $2, NULLIF($3, ''))
-            RETURNING id`, userID, app.appliedAt, app.notes).Scan(&id)
+            INSERT INTO spray_applications (user_id, applied_at, notes, moon_phase)
+            VALUES ($1, $2, NULLIF($3, ''), $4)
+            RETURNING id`, userID, app.appliedAt, app.notes, app.moonPhase).Scan(&id)
 		if err != nil {
 			return err
 		}

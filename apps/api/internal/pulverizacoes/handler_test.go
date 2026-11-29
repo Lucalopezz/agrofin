@@ -45,6 +45,10 @@ func TestRejectInvalidApplication(t *testing.T) {
 			assert.Equal(t, http.StatusBadRequest, postApplication(mux, id, body).Code)
 		})
 	}
+	invalidMoon := fmt.Sprintf(`{"applied_at":"2026-11-20","moon_phase":"inválida","inputs":[%s]}`, item)
+	bad := postApplication(mux, id, invalidMoon)
+	assert.Equal(t, http.StatusBadRequest, bad.Code)
+	assert.Contains(t, bad.Body.String(), "Informe uma fase da Lua válida")
 	assert.Equal(t, http.StatusUnauthorized, postApplication(mux, "", "{}").Code)
 }
 
@@ -83,7 +87,7 @@ func TestCreateApplicationIntegration(t *testing.T) {
 	liters, kilos, foreign := product(owner, "L"), product(owner, "kg"), product(other, "g")
 	mux := http.NewServeMux()
 	RegisterRoutes(mux, pool, func(h http.Handler) http.Handler { return h })
-	body := fmt.Sprintf(`{"applied_at":"2026-11-21","notes":" Pomar ","inputs":[
+	body := fmt.Sprintf(`{"applied_at":"2026-11-21","notes":" Pomar ","moon_phase":"waxing_gibbous","inputs":[
         {"product_id":%q,"quantity":"0.000001"},{"product_id":%q,"quantity":"3.5"}]}`, liters, kilos)
 	for _, badID := range []string{foreign, uuid.NewString()} {
 		res := postApplication(mux, owner, strings.Replace(body, kilos, badID, 1))
@@ -119,7 +123,8 @@ func TestCreateApplicationIntegration(t *testing.T) {
 	// O mesmo dia inclui aplicações de várias contas, mas só a própria conta pode lê-las.
 	otherBody := fmt.Sprintf(`{"applied_at":"2026-11-21","inputs":[{"product_id":%q,"quantity":"1"}]}`, foreign)
 	require.Equal(t, http.StatusCreated, postApplication(mux, other, otherBody).Code)
-	laterBody := strings.Replace(body, "2026-11-21", "2026-11-22", 1)
+	laterBody := strings.Replace(body, `"moon_phase":"waxing_gibbous",`, "", 1)
+	laterBody = strings.Replace(laterBody, "2026-11-21", "2026-11-22", 1)
 	require.Equal(t, http.StatusCreated, postApplication(mux, owner, laterBody).Code)
 
 	get := func(userID, query string, status int) *httptest.ResponseRecorder {
@@ -145,6 +150,10 @@ func TestCreateApplicationIntegration(t *testing.T) {
 	assert.Equal(t, created.ID, records[0].ID)
 	assert.Equal(t, "2026-11-21", records[0].AppliedAt)
 	assert.Equal(t, "Pomar", records[0].Notes)
+	require.NotNil(t, records[0].MoonPhase)
+	assert.Equal(t, "waxing_gibbous", *records[0].MoonPhase)
+	withoutPhase := get(owner, "start_date=2026-11-22&end_date=2026-11-22", http.StatusOK)
+	assert.NotContains(t, withoutPhase.Body.String(), "moon_phase")
 	assert.ElementsMatch(t, []usedInput{
 		{ProductID: liters, ProductName: "Produto", Quantity: "0.000001", Unit: "L"},
 		{ProductID: kilos, ProductName: "Produto", Quantity: "3.500000", Unit: "kg"},

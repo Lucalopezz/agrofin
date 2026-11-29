@@ -898,7 +898,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"applied_at\":\"2026-11-20\",\"inputs\":[{\"product_id\":\"{{product_id}}\",\"quantity\":\"1.25\"}],\"notes\":\"Aplicação no pomar\"}",
+              "raw": "{\"applied_at\":\"2026-11-20\",\"moon_phase\":\"waxing_gibbous\",\"inputs\":[{\"product_id\":\"{{product_id}}\",\"quantity\":\"1.25\"}],\"notes\":\"Aplicação no pomar\"}",
               "options": {
                 "raw": {
                   "language": "json"

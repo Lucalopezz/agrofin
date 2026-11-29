@@ -30,8 +30,9 @@ func decodePeriod(w http.ResponseWriter, r *http.Request) (time.Time, time.Time,
 }
 
 type applicationRequest struct {
-	AppliedAt string `json:"applied_at"`
-	Notes     string `json:"notes"`
+	AppliedAt string  `json:"applied_at"`
+	Notes     string  `json:"notes"`
+	MoonPhase *string `json:"moon_phase"`
 	Inputs    []struct {
 		ProductID string `json:"product_id"`
 		Quantity  string `json:"quantity"`
@@ -63,11 +64,15 @@ func validateApplication(w http.ResponseWriter, req *applicationRequest) (applic
 		writeError(w, 400, "Confira a observação")
 		return application{}, false
 	}
+	if req.MoonPhase != nil && !validMoonPhase(*req.MoonPhase) {
+		writeError(w, http.StatusBadRequest, "Informe uma fase da Lua válida")
+		return application{}, false
+	}
 	if len(req.Inputs) == 0 {
 		writeError(w, 400, "Informe pelo menos um insumo")
 		return application{}, false
 	}
-	result := application{appliedAt: day, notes: strings.TrimSpace(req.Notes)}
+	result := application{appliedAt: day, notes: strings.TrimSpace(req.Notes), moonPhase: req.MoonPhase}
 	seen := make(map[string]bool, len(req.Inputs))
 	for _, item := range req.Inputs {
 		id, err := uuid.Normalize(item.ProductID)
@@ -88,4 +93,15 @@ func validateApplication(w http.ResponseWriter, req *applicationRequest) (applic
 		result.inputs = append(result.inputs, input{productID: id, quantity: qty})
 	}
 	return result, true
+}
+
+// validMoonPhase restringe a informação opcional do calendário a códigos conhecidos.
+func validMoonPhase(phase string) bool {
+	switch phase {
+	case "new_moon", "waxing_crescent", "first_quarter", "waxing_gibbous",
+		"full_moon", "waning_gibbous", "last_quarter", "waning_crescent":
+		return true
+	default:
+		return false
+	}
 }

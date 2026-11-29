@@ -12,6 +12,7 @@ type applicationRecord struct {
 	ID        string      `json:"id"`
 	AppliedAt string      `json:"applied_at"`
 	Notes     string      `json:"notes,omitempty"`
+	MoonPhase *string     `json:"moon_phase,omitempty"`
 	Inputs    []usedInput `json:"inputs"`
 }
 
@@ -25,7 +26,7 @@ type usedInput struct {
 func (repo repository) list(ctx context.Context, userID string, start, end time.Time) ([]applicationRecord, error) {
 	// A unidade vem do item histórico. O JOIN busca apenas o nome atual do produto.
 	rows, err := repo.pool.Query(ctx, `
-		SELECT a.id, a.applied_at, COALESCE(a.notes, ''),
+		SELECT a.id, a.applied_at, COALESCE(a.notes, ''), a.moon_phase,
 			i.product_id, p.name, i.quantity::text, i.unit
 		FROM spray_applications a
 		JOIN spraying_inputs i ON i.user_id = a.user_id AND i.spray_application_id = a.id
@@ -43,7 +44,10 @@ func (repo repository) list(ctx context.Context, userID string, start, end time.
 		var app applicationRecord
 		var day time.Time
 		var item usedInput
-		if err := rows.Scan(&app.ID, &day, &app.Notes, &item.ProductID, &item.ProductName, &item.Quantity, &item.Unit); err != nil {
+		if err := rows.Scan(
+			&app.ID, &day, &app.Notes, &app.MoonPhase,
+			&item.ProductID, &item.ProductName, &item.Quantity, &item.Unit,
+		); err != nil {
 			return nil, err
 		}
 		// A ordenação mantém juntas todas as linhas de uma mesma aplicação.
