@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { App } from '@/app/app'
 import { SessionProvider } from '@/features/auth/session'
@@ -12,12 +12,26 @@ const oil: Product = {
   stock_balance: null,
 }
 
-function openApplications(post: (input: ApplicationInput) => Response | Promise<Response>) {
+function openApplications(
+  post: (input: ApplicationInput) => Response | Promise<Response>,
+  patchOpening?: (request: RequestInit) => Response,
+) {
   const products = [oil]
   const applications: Application[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options = {}) => {
     const endpoint = new URL(String(url), 'http://localhost')
     if (endpoint.pathname.endsWith('/auth/me')) return json({ user: { id: 'cliente', name: 'Cliente' } })
+    if (endpoint.pathname === '/api/v1/input-products/adubo/opening-stock') {
+      expect(options.method).toBe('PATCH')
+      if (!patchOpening) throw new Error('Abertura de estoque inesperada')
+      const response = patchOpening(options)
+      if (response.ok) {
+        const product = products.find(({ id }) => id === 'adubo')!
+        product.stock_control_state = 'tracked'
+        product.stock_balance = '4.250000'
+      }
+      return response
+    }
     if (endpoint.pathname.endsWith('/input-products')) {
       if (options.method !== 'POST') return json(products)
       const product = {
@@ -48,6 +62,7 @@ function openApplications(post: (input: ApplicationInput) => Response | Promise<
   })
   window.history.replaceState(null, '', '#/demo/pulverizacoes')
   renderWithQuery(<SessionProvider><App /></SessionProvider>)
+  return products
 }
 
 async function fillApplication() {
@@ -59,9 +74,10 @@ async function fillApplication() {
 
 afterEach(() => vi.restoreAllMocks())
 
-it('cadastra e seleciona um insumo no rascunho e mostra a aplicação salva no calendário', async () => {
+it('mantém o estoque pendente no cadastro rápido e mostra a aplicação salva no calendário', async () => {
   const post = vi.fn(() => json({ id: 'aplicacao' }, 201))
-  openApplications(post)
+  const patch = vi.fn(() => new Response(null, { status: 204 }))
+  openApplications(post, patch)
   await fillApplication()
 
   const add = screen.getByRole('button', { name: 'Cadastrar insumo sem sair daqui' })
@@ -70,9 +86,12 @@ it('cadastra e seleciona um insumo no rascunho e mostra a aplicação salva no c
   fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Adubo' } })
   fireEvent.change(screen.getByLabelText('Unidade padrão'), { target: { value: 'kg' } })
   fireEvent.click(screen.getByRole('button', { name: 'Salvar insumo' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Deixar estoque a conferir' }))
+  expect(patch).not.toHaveBeenCalled()
 
   const quantity = await screen.findByLabelText('Quantidade de Adubo (kg)')
   expect(quantity).toBeEnabled()
+  expect(screen.getByRole('checkbox', { name: /^Adubo.*Estoque a conferir$/ })).toBeChecked()
   expect(add).toHaveFocus()
   expect(screen.getByLabelText('Quantidade de Óleo mineral (L)')).toHaveValue('2,5')
   expect(screen.getByLabelText('Observação da aplicação (opcional)')).toHaveValue('Pomar')
@@ -98,6 +117,49 @@ it('cadastra e seleciona um insumo no rascunho e mostra a aplicação salva no c
   expect(screen.getByRole('button', { name: 'Dia 21, pulverização' })).toHaveAttribute('aria-pressed', 'true')
   fireEvent.click(screen.getByRole('button', { name: 'Próximo mês' }))
   expect(await screen.findByText('Sem pulverizações')).toBeVisible()
+})
+
+it('define o saldo pelo cadastro rápido e preserva o rascunho após erro ao salvar o saldo', async () => {
+  const post = vi.fn(() => json({ id: 'aplicacao' }, 201))
+  const firstResponse = json({ error: 'Corpo inválido' }, 400)
+  const patch = vi.fn<(request: RequestInit) => Response>()
+    .mockReturnValueOnce(firstResponse)
+    .mockReturnValue(new Response(null, { status: 204 }))
+  const products = openApplications(post, patch)
+  await fillApplication()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Cadastrar insumo sem sair daqui' }))
+  fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Adubo' } })
+  fireEvent.change(screen.getByLabelText('Unidade padrão'), { target: { value: 'kg' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar insumo' }))
+
+  const opening = within(await screen.findByRole('form', { name: 'Saldo inicial de Adubo' }))
+  const date = opening.getByLabelText('Data do saldo inicial')
+  const quantity = opening.getByLabelText('Quantidade inicial (kg)')
+  const save = opening.getByRole('button', { name: 'Salvar saldo inicial' })
+  expect(date).toHaveValue('2026-11-21')
+  expect(quantity).toHaveFocus()
+  expect(screen.getByRole('button', { name: 'Salvar pulverização' })).toBeDisabled()
+  fireEvent.change(date, { target: { value: '2026-11-19' } })
+  fireEvent.change(quantity, { target: { value: '4,25' } })
+  fireEvent.click(save)
+  expect(await opening.findByRole('alert')).toHaveTextContent('Corpo inválido')
+  expect(date).toHaveValue('2026-11-19')
+  expect(quantity).toHaveValue('4,25')
+
+  fireEvent.click(save)
+  await waitFor(() => expect(screen.queryByRole('form', { name: 'Saldo inicial de Adubo' })).toBeNull())
+  expect(patch).toHaveBeenCalledTimes(2)
+  expect(JSON.parse(String(patch.mock.calls[1][0].body))).toEqual({
+    opened_at: '2026-11-19', quantity: '4.25',
+  })
+  expect(products).toHaveLength(2)
+  expect(screen.getByRole('checkbox', { name: /^Adubo$/ })).toBeChecked()
+  expect(screen.getByLabelText('Quantidade de Adubo (kg)')).toBeEnabled()
+  expect(screen.getByLabelText('Quantidade de Óleo mineral (L)')).toHaveValue('2,5')
+  expect(screen.getByLabelText('Observação da aplicação (opcional)')).toHaveValue('Pomar')
+  expect(screen.getByLabelText('Data da aplicação')).toHaveValue('2026-11-21')
+  expect(post).not.toHaveBeenCalled()
 })
 
 it('bloqueia dois envios simultâneos e conserva o rascunho em caso de falha', async () => {

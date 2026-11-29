@@ -9,12 +9,14 @@ import type { Product } from '../types'
 type Props = {
   product: Product
   onClose: (notice?: string) => void
+  initialDate?: string
+  cancelLabel?: string
 }
 
 const nonNegativeDecimal = /^\d{1,12}(?:\.\d{1,6})?$/
 
-export function OpeningStockForm({ product, onClose }: Props) {
-  const [date, setDate] = useState(operationalDate)
+export function OpeningStockForm({ product, onClose, initialDate, cancelLabel = 'Cancelar' }: Props) {
+  const [date, setDate] = useState(() => initialDate ?? operationalDate())
   const [quantity, setQuantity] = useState('')
   const [attempted, setAttempted] = useState(false)
   const saving = useRef(false)
@@ -89,7 +91,7 @@ export function OpeningStockForm({ product, onClose }: Props) {
         )}
         <FormActions>
           <Button type="submit">{write.isPending ? 'Salvando...' : 'Salvar saldo inicial'}</Button>
-          <Button type="button" variant="outline" onClick={() => onClose()}>Cancelar</Button>
+          <Button type="button" variant="outline" onClick={() => onClose()}>{cancelLabel}</Button>
         </FormActions>
       </fieldset>
     </form>

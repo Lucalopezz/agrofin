@@ -1,6 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Check, Plus } from 'lucide-react'
-import { ProductForm } from '@/features/insumos/components/product-form'
 import { useProducts } from '@/features/insumos/hooks/use-products'
 import type { Product } from '@/features/insumos/types'
 import {
@@ -10,6 +9,7 @@ import { Button } from '@/shared/components/ui/button'
 import { ApiError } from '@/shared/lib/api-client'
 import { isCivilDate, operationalDate } from '@/shared/lib/period'
 import { useCreateApplication } from '../hooks/use-applications'
+import { QuickProductForm } from './quick-product-form'
 
 const decimalQuantity = /^\d{1,12}(?:\.\d{1,6})?$/
 
@@ -148,7 +148,8 @@ export function ApplicationForm({ onSaved }: { onSaved: (date: string) => void }
             className="inline-add"
             type="button"
             aria-expanded={showProductForm}
-            onClick={() => setShowProductForm((open) => !open)}
+            aria-disabled={showProductForm || undefined}
+            onClick={() => setShowProductForm(true)}
           >
             <Plus size={16} aria-hidden="true" /> Cadastrar insumo sem sair daqui
           </button>
@@ -174,9 +175,10 @@ export function ApplicationForm({ onSaved }: { onSaved: (date: string) => void }
         </fieldset>
       </form>
       {showProductForm && (
-        <div className="quick-add-form">
-          <ProductForm onSaved={closeProductForm} onCancel={() => closeProductForm()} />
-        </div>
+        <QuickProductForm
+          applicationDate={isCivilDate(date) ? date : undefined}
+          onDone={closeProductForm}
+        />
       )}
     </>
   )
