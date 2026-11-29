@@ -1,4 +1,4 @@
-// Decodifica e valida os campos aceitos no cadastro HTTP de insumos.
+// Valida os dados HTTP de cadastro de insumos e de saldo inicial.
 package insumos
 
 import (
@@ -6,7 +6,9 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/lucalopezz/agrofin/apps/api/internal/platform/date"
 	"github.com/lucalopezz/agrofin/apps/api/internal/platform/httpjson"
+	"github.com/lucalopezz/agrofin/apps/api/internal/platform/uuid"
 )
 
 type createRequest struct {
@@ -14,6 +16,11 @@ type createRequest struct {
 	Category    string `json:"category"`
 	DefaultUnit string `json:"default_unit"`
 	Notes       string `json:"notes"`
+}
+
+type openingStockRequest struct {
+	OpenedAt string `json:"opened_at"`
+	Quantity string `json:"quantity"`
 }
 
 func decodeCreateRequest(w http.ResponseWriter, r *http.Request) (CreateInput, bool) {
@@ -51,4 +58,46 @@ func decodeCreateRequest(w http.ResponseWriter, r *http.Request) (CreateInput, b
 		return input, true
 	}
 	return CreateInput{}, false
+}
+
+// decodeOpeningStockRequest combina o ID da URL com a data e a quantidade do
+// JSON. A quantidade zero é válida quando o cliente sabe que começou sem estoque.
+// Em caso de erro, escreve a resposta HTTP e retorna false para encerrar o handler.
+func decodeOpeningStockRequest(w http.ResponseWriter, r *http.Request) (openingStockInput, bool) {
+	request, err := httpjson.Decode[openingStockRequest](w, r)
+	switch {
+	case errors.Is(err, httpjson.ErrUnsupportedMediaType):
+		writeError(w, http.StatusUnsupportedMediaType, "Envie o corpo como application/json")
+		return openingStockInput{}, false
+	case errors.Is(err, httpjson.ErrBodyTooLarge):
+		writeError(w, http.StatusRequestEntityTooLarge, "Corpo da requisição excede 4 KiB")
+		return openingStockInput{}, false
+	case err != nil || request == nil:
+		writeError(w, http.StatusBadRequest, "Envie um único objeto JSON com a data e a quantidade do saldo inicial")
+		return openingStockInput{}, false
+	}
+
+	productID, err := uuid.Normalize(r.PathValue("id"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "O identificador do insumo deve ser um UUID válido")
+		return openingStockInput{}, false
+	}
+
+	openedAt, err := date.Parse(request.OpenedAt)
+	if err != nil || openedAt.IsZero() {
+		writeError(w, http.StatusBadRequest, "A data do saldo inicial deve usar AAAA-MM-DD")
+		return openingStockInput{}, false
+	}
+
+	quantity, ok := parseNonNegativeQuantity(request.Quantity)
+	if !ok {
+		writeError(w, http.StatusBadRequest, "Informe zero ou uma quantidade positiva em texto decimal, com até seis casas decimais")
+		return openingStockInput{}, false
+	}
+
+	return openingStockInput{
+		ProductID: productID,
+		OpenedAt:  openedAt,
+		Quantity:  quantity,
+	}, true
 }

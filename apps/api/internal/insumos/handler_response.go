@@ -16,6 +16,7 @@ type productResponse struct {
 	DefaultUnit       string   `json:"default_unit"`
 	Notes             string   `json:"notes,omitempty"`
 	StockControlState string   `json:"stock_control_state"`
+	StockBalance      *string  `json:"stock_balance"`
 }
 
 type errorResponse struct {
@@ -30,6 +31,7 @@ func newProductResponse(product Product) productResponse {
 		DefaultUnit:       product.DefaultUnit,
 		Notes:             product.Notes,
 		StockControlState: product.StockControlState,
+		StockBalance:      product.StockBalance,
 	}
 }
 
@@ -40,6 +42,21 @@ func writeListResponse(w http.ResponseWriter, products []Product) {
 		response = append(response, newProductResponse(product))
 	}
 	writeJSON(w, http.StatusOK, response)
+}
+
+// writeOpeningStockResponse confirma a abertura com 204. O cliente consulta
+// a listagem para obter o saldo, que também incorpora compras e baixas.
+func writeOpeningStockResponse(w http.ResponseWriter, err error) {
+	switch {
+	case err == nil:
+		w.WriteHeader(http.StatusNoContent)
+	case errors.Is(err, errProductNotFound):
+		writeError(w, http.StatusNotFound, "Insumo não encontrado")
+	case errors.Is(err, errOpeningStockAlreadySet):
+		writeError(w, http.StatusConflict, "O saldo inicial já foi definido")
+	default:
+		writePersistenceError(w, err)
+	}
 }
 
 func writePersistenceError(w http.ResponseWriter, err error) {

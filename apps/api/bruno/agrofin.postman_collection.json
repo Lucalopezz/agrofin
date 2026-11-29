@@ -791,6 +791,43 @@
       ]
     },
     {
+      "name": "Manual - Definir saldo inicial",
+      "description": "Confirma o estoque inicial de um insumo. Execute individualmente.",
+      "item": [
+        {
+          "name": "Definir saldo inicial do insumo",
+          "request": {
+            "description": "Copie o ID do insumo para product_id. Informe a quantidade de abertura na unidade cadastrada, inclusive zero.",
+            "method": "PATCH",
+            "url": "{{base_url}}/input-products/{{product_id}}/opening-stock",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Agrofin-Request",
+                "value": "1"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"opened_at\":\"2026-11-01\",\"quantity\":\"10\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Manual - Registrar compra de insumo",
       "description": "Cada envio aceito cria uma compra à vista, uma entrada de estoque e um pagamento. Execute individualmente.",
       "item": [

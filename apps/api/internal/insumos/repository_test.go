@@ -1,4 +1,4 @@
-// Verifica o cadastro HTTP persistido e o isolamento entre contas.
+// Verifica o cadastro, as compras e a abertura de estoque entre contas.
 package insumos
 
 import (
@@ -69,7 +69,7 @@ func TestProductsIntegration(t *testing.T) {
 		if cookie != nil {
 			req.AddCookie(cookie)
 		}
-		if method == http.MethodPost {
+		if method == http.MethodPost || method == http.MethodPatch {
 			req.Header.Set("Content-Type", "application/json")
 			req.Header.Set("Origin", origin)
 			if sendMarker {
@@ -229,4 +229,44 @@ func TestProductsIntegration(t *testing.T) {
 			OR EXISTS (SELECT FROM stock_movements WHERE purchase_item_id = $2)
 	`, invalid.ID, invalid.ItemID).Scan(&present))
 	assert.False(t, present)
+
+	// O saldo de abertura é somado às duas compras já registradas para o insumo.
+	openingPath := path + "/" + product.ID + "/opening-stock"
+	const opening = `{"opened_at":"2026-11-01","quantity":"10"}`
+	request(http.MethodPatch, openingPath, opening, nil, true, http.StatusUnauthorized)
+	request(http.MethodPatch, openingPath, opening, first, false, http.StatusForbidden)
+	request(http.MethodPatch, openingPath, opening, second, true, http.StatusNotFound)
+	response = request(http.MethodPatch, openingPath, opening, first, true, http.StatusNoContent)
+	assert.Empty(t, response.Body.String())
+	request(http.MethodPatch, openingPath, opening, first, true, http.StatusConflict)
+
+	const emptyOpening = `{"opened_at":"2026-11-01","quantity":"0"}`
+	request(http.MethodPatch, path+"/"+pesticide.ID+"/opening-stock", emptyOpening, first, true, http.StatusNoContent)
+
+	response = request(http.MethodGet, path, "", first, false, http.StatusOK)
+	var products []productResponse
+	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &products))
+	require.Len(t, products, 2)
+	for i, want := range []struct {
+		id      string
+		balance string
+	}{
+		{product.ID, "12.500000"},
+		{pesticide.ID, "0.000000"},
+	} {
+		assert.Equal(t, want.id, products[i].ID)
+		assert.Equal(t, "tracked", products[i].StockControlState)
+		require.NotNil(t, products[i].StockBalance)
+		assert.Equal(t, want.balance, *products[i].StockBalance)
+	}
+	require.NoError(t, pool.QueryRow(ctx, `
+		SELECT count(*) FROM stock_movements
+		WHERE product_id = $1 AND source_type = 'opening' AND quantity = 10
+		  AND unit = 'kg' AND movement_date = '2026-11-01'
+	`, product.ID).Scan(&movements))
+	assert.Equal(t, 1, movements)
+	require.NoError(t, pool.QueryRow(ctx, `
+		SELECT count(*) FROM stock_movements WHERE product_id = $1
+	`, pesticide.ID).Scan(&movements))
+	assert.Zero(t, movements)
 }

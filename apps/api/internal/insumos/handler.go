@@ -1,4 +1,4 @@
-// Coordena o cadastro e a listagem HTTP de insumos para a sessão atual.
+// Coordena as requisições HTTP de insumos para a sessão atual.
 package insumos
 
 import (
@@ -48,4 +48,22 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeListResponse(w, products)
+}
+
+// setOpeningStock atende PATCH /input-products/{id}/opening-stock.
+// O saldo de abertura representa o que havia antes das compras e baixas
+// registradas. A conta é identificada pela sessão.
+func (h *Handler) setOpeningStock(w http.ResponseWriter, r *http.Request) {
+	principal, ok := auth.PrincipalFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "Autenticação necessária")
+		return
+	}
+	input, ok := decodeOpeningStockRequest(w, r)
+	if !ok {
+		return
+	}
+
+	err := h.service.setOpeningStock(r.Context(), principal.UserID, input)
+	writeOpeningStockResponse(w, err)
 }

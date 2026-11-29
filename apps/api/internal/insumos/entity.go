@@ -18,4 +18,5 @@ type Product struct {
 	DefaultUnit       string
 	Notes             string
 	StockControlState string
+	StockBalance      *string
 }
