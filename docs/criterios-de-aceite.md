@@ -218,6 +218,7 @@ Na coleção Postman v2.1, a consulta de período está em **07.7 - Listar venda
 
 - Cada POST aceito de compra à vista gera uma compra, uma entrada na unidade padrão do insumo e um pagamento, no mesmo dia e na mesma transação. Dois envios aceitos com os mesmos dados criam duas compras, cada uma com a sua entrada e o seu pagamento.
 - Se o estoque do produto está pendente de conferência, uma compra registra a quantidade recebida e preserva esse estado.
+- Em **Insumos → Conferir estoque**, informar a data e o saldo de abertura na unidade cadastrada. Com abertura de 10 L, compra de 5 L e uso de 3 L, a lista exibe 12 L. A abertura de zero confirma o estoque e aparece como 0 na ausência de outras movimentações.
 - Ao registrar pulverização, o cliente escolhe insumos existentes e informa a quantidade de cada um; o evento aparece no histórico e no calendário.
 - Se o insumo não existir, o cliente o cadastra sem perder a data e os demais campos da pulverização.
 - Se não souber o saldo anterior do insumo recém-cadastrado, o uso fica registrado e o estoque é sinalizado como pendente de conferência.
