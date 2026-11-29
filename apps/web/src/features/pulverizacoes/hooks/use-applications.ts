@@ -5,7 +5,7 @@ import { useSession } from '@/features/auth/session-context'
 import { refreshProducts } from '@/features/insumos/hooks/use-products'
 import { ApiError } from '@/shared/lib/api-client'
 import type { Period } from '@/shared/lib/period'
-import { createApplication, listApplications } from '../api/applications'
+import { correctApplicationInput, createApplication, listApplications } from '../api/applications'
 
 const applicationsKey = (userId?: string) => [...privateQueries, userId, 'spray-applications'] as const
 
@@ -25,10 +25,18 @@ export function useApplications(period: Period) {
 }
 
 export function useCreateApplication() {
+  return useApplicationWrite(createApplication)
+}
+
+export function useCorrectApplicationInput() {
+  return useApplicationWrite(correctApplicationInput)
+}
+
+function useApplicationWrite<Input, Result>(mutationFn: (input: Input) => Promise<Result>) {
   const { user, refresh } = useSession()
   const client = useQueryClient()
   return useMutation({
-    mutationFn: createApplication,
+    mutationFn,
     gcTime: 0,
     retry: false,
     onSuccess: async () => {

@@ -183,3 +183,48 @@ it('bloqueia dois envios simultâneos e conserva o rascunho em caso de falha', a
   expect(screen.getByLabelText('Observação da aplicação (opcional)')).toHaveValue('Pomar')
   expect(post).toHaveBeenCalledTimes(1)
 })
+
+it('corrige uma quantidade no histórico e mostra o valor anterior', async () => {
+  const application: Application = {
+    id: 'app-1',
+    applied_at: '2026-11-21',
+    moon_phase: 'waxing_gibbous',
+    inputs: [{ product_id: 'oleo', product_name: 'Óleo mineral', quantity: '3.000000', unit: 'L' }],
+  }
+  const correct = vi.fn((request: RequestInit) => {
+    expect(JSON.parse(String(request.body))).toEqual({ quantity: '2.5' })
+    application.inputs[0].quantity = '2.500000'
+    application.inputs[0].corrections = [{
+      previous_quantity: '3.000000',
+      corrected_quantity: '2.500000',
+      created_at: '2026-11-23T12:00:00Z',
+    }]
+    return new Response(null, { status: 204 })
+  })
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options = {}) => {
+    const endpoint = new URL(String(url), 'http://localhost')
+    if (endpoint.hostname === 'aa.usno.navy.mil') return json({}, 503)
+    if (endpoint.pathname.endsWith('/auth/me')) return json({ user: { id: 'cliente', name: 'Cliente' } })
+    if (endpoint.pathname.endsWith('/input-products')) return json([oil])
+    if (endpoint.pathname.endsWith('/spray-applications')) return json([application])
+    expect(endpoint.pathname).toBe('/api/v1/spray-applications/app-1/inputs/oleo')
+    expect(options.method).toBe('PATCH')
+    return correct(options)
+  })
+  window.history.replaceState(null, '', '#/demo/pulverizacoes')
+  renderWithQuery(<SessionProvider><App /></SessionProvider>)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Corrigir quantidade de Óleo mineral em 21/11/2026' }))
+  const quantity = screen.getByLabelText('Quantidade corrigida (L)')
+  expect(quantity).toHaveValue('3')
+  expect(quantity).toHaveFocus()
+  const save = screen.getByRole('button', { name: 'Salvar correção' })
+  expect(save).toBeDisabled()
+  fireEvent.change(quantity, { target: { value: '2,5' } })
+  fireEvent.click(save)
+  expect(await screen.findByText('Óleo mineral · 2,5 L')).toBeVisible()
+  expect(await screen.findByText('Quantidade de Óleo mineral corrigida.')).toBeVisible()
+  fireEvent.click(screen.getByText('Histórico de correções'))
+  expect(screen.getByText('23/11/2026 · 3 L para 2,5 L')).toBeVisible()
+  expect(correct).toHaveBeenCalledTimes(1)
+})
