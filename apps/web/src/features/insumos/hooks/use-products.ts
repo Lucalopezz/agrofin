@@ -1,12 +1,19 @@
 import { useEffect } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { privateQueries } from '@/app/query-client'
 import { useSession } from '@/features/auth/session-context'
 import { ApiError } from '@/shared/lib/api-client'
-import { createProduct, listProducts } from '../api/products'
+import { createProduct, listProducts, setOpeningStock } from '../api/products'
 import type { Product } from '../types'
 
 const productsKey = (userId?: string) => [...privateQueries, userId, 'input-products'] as const
+
+export async function refreshProducts(client: QueryClient, userId?: string) {
+  const filter = { queryKey: productsKey(userId) }
+  // Uma leitura aberta antes da gravação ainda pode trazer o saldo anterior.
+  await client.cancelQueries(filter)
+  await client.invalidateQueries(filter)
+}
 
 export function useProducts() {
   const { user, refresh } = useSession()
@@ -41,6 +48,20 @@ export function useCreateProduct() {
       ])
       await client.invalidateQueries(filter)
     },
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 401) void refresh()
+    },
+  })
+}
+
+export function useSetOpeningStock() {
+  const { user, refresh } = useSession()
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: setOpeningStock,
+    gcTime: 0,
+    retry: false,
+    onSuccess: () => refreshProducts(client, user?.id),
     onError: (error) => {
       if (error instanceof ApiError && error.status === 401) void refresh()
     },

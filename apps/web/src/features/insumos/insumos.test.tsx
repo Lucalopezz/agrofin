@@ -7,11 +7,11 @@ import type { Product } from './types'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
-function openProducts(handle: (request: RequestInit) => Response | Promise<Response>) {
+function openProducts(handle: (request: RequestInit, url: string) => Response | Promise<Response>) {
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options = {}) => {
     if (String(url) === '/api/v1/auth/me') return json({ user: { id: 'cliente', name: 'Cliente' } })
-    expect(url).toBe('/api/v1/input-products')
-    return handle(options)
+    expect(String(url)).toMatch(/^\/api\/v1\/input-products(?:\/p1\/opening-stock)?$/)
+    return handle(options, String(url))
   })
   window.history.replaceState(null, '', '#/demo/insumos')
   renderWithQuery(<SessionProvider><App /></SessionProvider>)
@@ -27,7 +27,7 @@ it('cadastra o insumo e exibe os dados confirmados pela API', async () => {
       expect(input).toEqual({
         name: 'Adubo orgânico', category: 'fertilizante', default_unit: 'saco', notes: 'Galpão',
       })
-      products.push({ ...input, id: 'produto-1', stock_control_state: 'pending' })
+      products.push({ ...input, id: 'produto-1', stock_control_state: 'pending', stock_balance: null })
       return json(products[0], 201)
     }
     return json(products)
@@ -101,4 +101,64 @@ it('registra a compra com quantidade fracionada e mostra o total confirmado pela
   fireEvent.submit(form)
   expect(await screen.findByText('Compra de Adubo registrada. Total pago de R$ 31,25.')).toBeVisible()
   expect(post).toHaveBeenCalledTimes(1)
+})
+
+const pendingProduct: Product = {
+  id: 'p1', name: 'Adubo', category: 'fertilizante', default_unit: 'kg',
+  stock_control_state: 'pending', stock_balance: null,
+}
+
+it('confirma saldo inicial zero e mostra o saldo retornado pela listagem', async () => {
+  let product = pendingProduct
+  const patch = vi.fn((request: RequestInit, url: string) => {
+    expect(url).toBe('/api/v1/input-products/p1/opening-stock')
+    expect(JSON.parse(String(request.body))).toEqual({ opened_at: '2026-11-01', quantity: '0.0' })
+    product = { ...product, stock_control_state: 'tracked', stock_balance: '0.000000' }
+    return new Response(null, { status: 204 })
+  })
+  openProducts((request, url) => request.method === 'PATCH' ? patch(request, url) : json([product]))
+
+  const open = await screen.findByRole('button', { name: 'Conferir estoque de Adubo' })
+  expect(screen.getByText('Estoque a conferir')).toBeVisible()
+  fireEvent.click(open)
+  const quantity = screen.getByLabelText('Quantidade inicial (kg)')
+  expect(quantity).toHaveFocus()
+  fireEvent.change(screen.getByLabelText('Data do saldo inicial'), { target: { value: '2026-11-01' } })
+  fireEvent.change(quantity, { target: { value: '-1' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar saldo inicial' }))
+  expect(screen.getByRole('alert')).toHaveTextContent('Informe zero ou uma quantidade positiva')
+  expect(patch).not.toHaveBeenCalled()
+
+  fireEvent.change(quantity, { target: { value: '0,0' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar saldo inicial' }))
+  expect(await screen.findByText('Saldo inicial de Adubo registrado.')).toBeVisible()
+  expect(screen.getByText('Saldo registrado: 0 kg')).toHaveFocus()
+  expect(open).not.toBeInTheDocument()
+  expect(patch).toHaveBeenCalledTimes(1)
+})
+
+it('mantém os campos do saldo inicial após falha e envia uma única alteração enquanto salva', async () => {
+  let resolve!: (response: Response) => void
+  const pending = new Promise<Response>((done) => { resolve = done })
+  const patch = vi.fn(() => pending)
+  openProducts((request) => request.method === 'PATCH' ? patch() : json([pendingProduct]))
+
+  const open = await screen.findByRole('button', { name: 'Conferir estoque de Adubo' })
+  fireEvent.click(open)
+  const date = screen.getByLabelText('Data do saldo inicial')
+  const quantity = screen.getByLabelText('Quantidade inicial (kg)')
+  fireEvent.change(date, { target: { value: '2026-11-01' } })
+  fireEvent.change(quantity, { target: { value: '1,25' } })
+  const form = screen.getByRole('form', { name: 'Saldo inicial de Adubo' })
+  fireEvent.submit(form)
+  fireEvent.submit(form)
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Salvando...' })).toBeDisabled())
+
+  resolve(json({ error: 'O saldo inicial já foi definido' }, 409))
+  expect(await screen.findByRole('alert')).toHaveTextContent('O saldo inicial já foi definido')
+  expect(date).toHaveValue('2026-11-01')
+  expect(quantity).toHaveValue('1,25')
+  expect(patch).toHaveBeenCalledTimes(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+  expect(open).toHaveFocus()
 })

@@ -440,6 +440,8 @@ textarea.form-control { height: auto; min-height: 72px; padding-top: 10px; line-
 .inventory-list { display: grid; }
 .inventory-row { min-height: 68px; display: grid; grid-template-columns: 35px minmax(0, 1fr) auto; align-items: center; gap: 11px; border-bottom: 1px solid #eff1ed; }
 .inventory-product { overflow-wrap: anywhere; }
+.inventory-stock { min-width: 0; overflow-wrap: anywhere; }
+.inventory-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .inventory-row:last-child { border-bottom: 0; }
 .inventory-product-icon { display: grid; width: 33px; height: 33px; place-items: center; border-radius: 9px; color: #5d8a60; background: #eef4e9; }
 .inventory-tone-1 { color: #8c7a55; background: #f6f1e5; }
@@ -750,7 +752,7 @@ textarea.form-control { height: auto; min-height: 72px; padding-top: 10px; line-
   .inventory-summary-grid small { max-width: 65%; line-height: 1.4; }
   .inventory-row { min-height: 65px; grid-template-columns: 31px minmax(80px, 1fr) auto; gap: 8px; }
   .inventory-product-icon { width: 30px; height: 30px; }
-  .inventory-stock { grid-column: 2; grid-row: 2; padding-bottom: 7px; }
+  .inventory-stock { grid-column: 2 / -1; grid-row: 2; padding-bottom: 7px; }
   .inventory-stock small { display: none; }
   .inventory-stock strong { margin-top: 0; }
   .inventory-row .stock-status { grid-column: 3; grid-row: 1 / span 2; font-size: var(--type-label); }

@@ -9,6 +9,7 @@ import type { Application, ApplicationInput } from './api/applications'
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 const oil: Product = {
   id: 'oleo', name: 'Óleo mineral', category: 'defensivo', default_unit: 'L', stock_control_state: 'pending',
+  stock_balance: null,
 }
 
 function openApplications(post: (input: ApplicationInput) => Response | Promise<Response>) {
@@ -19,7 +20,9 @@ function openApplications(post: (input: ApplicationInput) => Response | Promise<
     if (endpoint.pathname.endsWith('/auth/me')) return json({ user: { id: 'cliente', name: 'Cliente' } })
     if (endpoint.pathname.endsWith('/input-products')) {
       if (options.method !== 'POST') return json(products)
-      const product = { ...JSON.parse(String(options.body)), id: 'adubo', stock_control_state: 'pending' }
+      const product = {
+        ...JSON.parse(String(options.body)), id: 'adubo', stock_control_state: 'pending', stock_balance: null,
+      }
       products.push(product)
       return json(product, 201)
     }
