@@ -1,5 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Check, Plus } from 'lucide-react'
+import { useMoonCalendar } from '@/features/calendario/hooks/use-moon-calendar'
+import { moonLabels, moonOnDay } from '@/features/calendario/lib/moon-phases'
 import { useProducts } from '@/features/insumos/hooks/use-products'
 import type { Product } from '@/features/insumos/types'
 import {
@@ -32,6 +34,8 @@ export function ApplicationForm({ onSaved }: { onSaved: (date: string) => void }
   const lock = useRef(false)
   const products = useProducts()
   const write = useCreateApplication()
+  const moonCalendar = useMoonCalendar(date.slice(0, 7))
+  const moon = moonOnDay(date, moonCalendar.transitions)
 
   function toggleProduct(id: string) {
     setAmounts((current) => {
@@ -61,6 +65,7 @@ export function ApplicationForm({ onSaved }: { onSaved: (date: string) => void }
       await write.mutateAsync({
         applied_at: date,
         notes: notes.trim() || undefined,
+        moon_phase: moon?.phase,
         inputs: selected.map(([product_id, amount]) => ({
           product_id,
           quantity: normalizeQuantity(amount),
@@ -90,6 +95,7 @@ export function ApplicationForm({ onSaved }: { onSaved: (date: string) => void }
             />
           </FormField>
           {attempted && !isCivilDate(date) && <p role="alert">Informe uma data válida.</p>}
+          {moon && <small>Fase da Lua: {moonLabels[moon.phase]}</small>}
           <div className="form-divider"><span>Insumos</span></div>
           {products.isPending && <p role="status">Carregando insumos...</p>}
           {products.isError && (

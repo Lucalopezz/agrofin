@@ -20,6 +20,7 @@ function openApplications(
   const applications: Application[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options = {}) => {
     const endpoint = new URL(String(url), 'http://localhost')
+    if (endpoint.hostname === 'aa.usno.navy.mil') return json({}, 503)
     if (endpoint.pathname.endsWith('/auth/me')) return json({ user: { id: 'cliente', name: 'Cliente' } })
     if (endpoint.pathname === '/api/v1/input-products/adubo/opening-stock') {
       expect(options.method).toBe('PATCH')
@@ -105,7 +106,7 @@ it('mantém o estoque pendente no cadastro rápido e mostra a aplicação salva 
   fireEvent.click(screen.getByRole('button', { name: 'Salvar pulverização' }))
   const calendar = await screen.findByRole('link', { name: 'Ver no calendário' })
   expect(post).toHaveBeenCalledWith({
-    applied_at: '2026-11-21', notes: 'Pomar',
+    applied_at: '2026-11-21', notes: 'Pomar', moon_phase: 'waxing_gibbous',
     inputs: [{ product_id: 'oleo', quantity: '2.5' }, { product_id: 'adubo', quantity: '10' }],
   })
   expect(await screen.findByText('Adubo · 10 kg')).toBeVisible()
@@ -114,9 +115,12 @@ it('mantém o estoque pendente no cadastro rápido e mostra a aplicação salva 
   fireEvent.click(calendar)
   expect(await screen.findByRole('heading', { name: '21 de novembro' })).toBeVisible()
   expect(await screen.findByText('Óleo mineral · 2,5 L')).toBeVisible()
-  expect(screen.getByRole('button', { name: 'Dia 21, pulverização' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('button', { name: 'Dia 21, pulverização, Gibosa crescente' })).toHaveAttribute('aria-pressed', 'true')
   fireEvent.click(screen.getByRole('button', { name: 'Próximo mês' }))
   expect(await screen.findByText('Sem pulverizações')).toBeVisible()
+  // O evento de 9 de dezembro às 00:52 em Tempo Universal cai no dia 8 no pomar.
+  fireEvent.click(screen.getByRole('button', { name: 'Dia 8, Lua nova, mudança de fase' }))
+  expect(screen.getByText('Mudança de fase às 21:52')).toBeVisible()
 })
 
 it('define o saldo pelo cadastro rápido e preserva o rascunho após erro ao salvar o saldo', async () => {

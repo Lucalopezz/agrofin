@@ -1,9 +1,11 @@
 import { apiRequest } from '@/shared/lib/api-client'
 import type { Period } from '@/shared/lib/period'
+import type { MoonPhase } from '@/features/calendario/lib/moon-phases'
 
 export type ApplicationInput = {
   applied_at: string
   notes?: string
+  moon_phase?: MoonPhase
   inputs: { product_id: string; quantity: string }[]
 }
 

@@ -528,7 +528,7 @@ textarea.form-control { height: auto; min-height: 72px; padding-top: 10px; line-
 .day-moon-placeholder { color: #c3c9c0; font-size: var(--type-caption); }
 .day-event { display: inline-flex; max-width: 100%; align-items: center; gap: 3px; padding: 3px 4px; margin-top: 4px; border-radius: 4px; color: #4d7953; background: #eaf3e6; font-size: var(--type-caption); }
 .day-event span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.transition-mark { position: absolute; bottom: 4px; left: 5px; color: #ae8b50; font-size: var(--type-caption); }
+.transition-mark { position: absolute; top: 4px; right: 4px; color: #8b652e; font-size: var(--type-caption); }
 .calendar-side { display: grid; gap: 12px; }
 .calendar-event-detail { display: flex; gap: 10px; padding: 5px 0 14px; border-bottom: 1px solid #edf0eb; }
 .event-detail-icon { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 9px; color: #638c6c; background: #eef5eb; }
@@ -766,7 +766,7 @@ textarea.form-control { height: auto; min-height: 72px; padding-top: 10px; line-
   .calendar-day, .calendar-empty { min-height: 65px; padding: 4px 3px; }
   .day-number { width: 19px; height: 19px; }
   .day-moon { margin-top: 4px; }
-  .day-moon span, .day-moon-placeholder, .day-event span, .transition-mark { display: none; }
+  .day-moon span, .day-moon-placeholder, .day-event span { display: none; }
   .day-event { width: 20px; height: 17px; padding: 2px; justify-content: center; }
   .calendar-side { grid-template-columns: 1fr; }
   .report-filters { padding: 8px; align-items: flex-start; }
