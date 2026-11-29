@@ -1,4 +1,4 @@
-// Valida os dados HTTP de cadastro de insumos e de saldo inicial.
+// Valida os dados HTTP de cadastro, abertura e ajuste de estoque.
 package insumos
 
 import (
@@ -100,4 +100,39 @@ func decodeOpeningStockRequest(w http.ResponseWriter, r *http.Request) (openingS
 		OpenedAt:  openedAt,
 		Quantity:  quantity,
 	}, true
+}
+
+func decodeStockAdjustment(w http.ResponseWriter, r *http.Request) (stockAdjustmentInput, bool) {
+	type request struct {
+		CountedAt string `json:"counted_at"`
+		Quantity  string `json:"quantity"`
+		Reason    string `json:"reason"`
+	}
+	body, err := httpjson.Decode[request](w, r)
+	switch {
+	case errors.Is(err, httpjson.ErrUnsupportedMediaType):
+		writeError(w, http.StatusUnsupportedMediaType, "Envie o corpo como application/json")
+	case errors.Is(err, httpjson.ErrBodyTooLarge):
+		writeError(w, http.StatusRequestEntityTooLarge, "Corpo da requisição excede 4 KiB")
+	case err != nil || body == nil:
+		writeError(w, http.StatusBadRequest, "Envie os dados da contagem")
+	default:
+		productID, idErr := uuid.Normalize(r.PathValue("id"))
+		day, dateErr := date.Parse(body.CountedAt)
+		quantity, validQuantity := parseNonNegativeQuantity(body.Quantity)
+		reason := strings.TrimSpace(body.Reason)
+		switch {
+		case idErr != nil:
+			writeError(w, http.StatusBadRequest, "O identificador do insumo deve ser um UUID válido")
+		case dateErr != nil || day.IsZero():
+			writeError(w, http.StatusBadRequest, "Informe a data da contagem em AAAA-MM-DD")
+		case !validQuantity:
+			writeError(w, http.StatusBadRequest, "Informe zero ou uma quantidade positiva com até seis casas decimais")
+		case reason == "" || strings.ContainsRune(reason, 0):
+			writeError(w, http.StatusBadRequest, "Informe o motivo do ajuste")
+		default:
+			return stockAdjustmentInput{productID: productID, countedAt: day, quantity: quantity, reason: reason}, true
+		}
+	}
+	return stockAdjustmentInput{}, false
 }

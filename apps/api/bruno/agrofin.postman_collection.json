@@ -910,6 +910,42 @@
       ]
     },
     {
+      "name": "Manual - Ajustar estoque",
+      "description": "Execute individualmente. As requisições alteram o saldo registrado do insumo.",
+      "item": [
+        {
+          "name": "Registrar contagem física",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/input-products/{{product_id}}/stock-adjustments",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Agrofin-Request",
+                "value": "1"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"counted_at\":\"2026-11-21\",\"quantity\":\"11\",\"reason\":\"Contagem física\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Manual - Gerenciar despesas",
       "description": "Escritas persistentes; execute individualmente, nunca pelo runner. Copie o ID para expense_id. Cada cadastro cria uma despesa.",
       "item": [

@@ -84,3 +84,20 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 		log.Print("erro ao escrever resposta de insumos")
 	}
 }
+
+func writeStockAdjustmentResponse(w http.ResponseWriter, delta string, err error) {
+	switch {
+	case err == nil:
+		writeJSON(w, http.StatusCreated, map[string]string{"adjustment": delta})
+	case errors.Is(err, errProductNotFound):
+		writeError(w, http.StatusNotFound, "Insumo não encontrado")
+	case errors.Is(err, errStockPending):
+		writeError(w, http.StatusConflict, "Defina o saldo inicial antes de ajustar o estoque")
+	case errors.Is(err, errStockUnchanged):
+		writeError(w, http.StatusConflict, "A quantidade contada já corresponde ao saldo na data informada")
+	case errors.Is(err, errAdjustmentRange):
+		writeError(w, http.StatusBadRequest, "A diferença excede o limite de quantidade do ajuste")
+	default:
+		writePersistenceError(w, err)
+	}
+}

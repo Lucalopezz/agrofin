@@ -1,4 +1,4 @@
-// Coordena o cadastro, a consulta e a abertura de estoque dos insumos da conta.
+// Coordena o cadastro, a consulta e as movimentações manuais de estoque.
 package insumos
 
 import (
@@ -13,6 +13,7 @@ type productRepository interface {
 	Create(ctx context.Context, product Product) (Product, error)
 	List(ctx context.Context, userID string) ([]Product, error)
 	SetOpeningStock(ctx context.Context, userID string, input openingStockInput) error
+	adjustStock(ctx context.Context, userID string, input stockAdjustmentInput) (string, error)
 }
 
 type Service struct {
@@ -59,4 +60,8 @@ func (s *Service) List(ctx context.Context, userID string) ([]Product, error) {
 // a conta e o estado atual do insumo no mesmo comando que define a abertura.
 func (s *Service) setOpeningStock(ctx context.Context, userID string, input openingStockInput) error {
 	return s.repo.SetOpeningStock(ctx, userID, input)
+}
+
+func (s *Service) adjustStock(ctx context.Context, userID string, input stockAdjustmentInput) (string, error) {
+	return s.repo.adjustStock(ctx, userID, input)
 }

@@ -1,4 +1,4 @@
-// Coordena as requisições HTTP de insumos para a sessão atual.
+// Coordena o cadastro, a consulta e os ajustes de estoque da conta.
 package insumos
 
 import (
@@ -66,4 +66,18 @@ func (h *Handler) setOpeningStock(w http.ResponseWriter, r *http.Request) {
 
 	err := h.service.setOpeningStock(r.Context(), principal.UserID, input)
 	writeOpeningStockResponse(w, err)
+}
+
+func (h *Handler) adjustStock(w http.ResponseWriter, r *http.Request) {
+	principal, ok := auth.PrincipalFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "Autenticação necessária")
+		return
+	}
+	input, ok := decodeStockAdjustment(w, r)
+	if !ok {
+		return
+	}
+	delta, err := h.service.adjustStock(r.Context(), principal.UserID, input)
+	writeStockAdjustmentResponse(w, delta, err)
 }

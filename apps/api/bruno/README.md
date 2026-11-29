@@ -74,6 +74,7 @@ Em **Manual - Gerenciar despesas**, a atualização por `PUT` substitui todos os
 5. Para registrar o uso, envie **Manual - Registrar pulverização → Registrar pulverização** com sessão ativa. Preencha `applied_at` e inclua em `inputs` uma linha por produto com `product_id` e `quantity` na unidade cadastrada. A observação e `moon_phase` são opcionais. Use um código de fase como `waxing_gibbous` (gibosa crescente). A resposta `201` contém o `id` da pulverização e a consulta por período devolve a fase gravada quando houver.
 6. Envie **Consultar pulverizações por período** com a mesma sessão. Ajuste `start_date` e `end_date` para incluir o dia registrado. A resposta traz os produtos, quantidades, unidades e a observação da aplicação.
 7. Para informar o saldo que havia antes das movimentações, copie o ID do insumo para `product_id` e envie **Manual - Definir saldo inicial → Definir saldo inicial do insumo**. Informe `opened_at` em `AAAA-MM-DD` e `quantity` em texto decimal na unidade do cadastro. Use `"0"` se o estoque começou vazio. Após o `204`, consulte **07.9 - Listar insumos** para conferir o saldo calculado. A rota retorna `409` se o saldo inicial já foi definido.
+8. Em **Manual - Ajustar estoque → Registrar contagem física**, use um insumo com estoque conferido. Envie `counted_at`, `quantity` contada e `reason`. A resposta `201` traz a diferença em `adjustment`. A listagem de insumos mostra o saldo atualizado. Uma contagem igual ao saldo daquele dia retorna `409`.
 
 ## Produção e caixa por período
 

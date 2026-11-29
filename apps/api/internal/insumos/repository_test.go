@@ -1,4 +1,4 @@
-// Verifica o cadastro, as compras e a abertura de estoque entre contas.
+// Verifica o cadastro, as compras e os movimentos manuais de estoque entre contas.
 package insumos
 
 import (
@@ -269,4 +269,27 @@ func TestProductsIntegration(t *testing.T) {
 		SELECT count(*) FROM stock_movements WHERE product_id = $1
 	`, pesticide.ID).Scan(&movements))
 	assert.Zero(t, movements)
+
+	adjustmentPath := path + "/" + product.ID + "/stock-adjustments"
+	// A contagem é anterior às compras. Ela corrige a abertura de 10 para 9,5,
+	// preservando as entradas de 2,5 que ocorreram depois.
+	const count = `{"counted_at":"2026-11-19","quantity":"9.5","reason":" Contagem física "}`
+	request(http.MethodPost, adjustmentPath, count, nil, true, http.StatusUnauthorized)
+	request(http.MethodPost, adjustmentPath, count, second, true, http.StatusNotFound)
+	request(http.MethodPost, path+"/"+otherProduct.ID+"/stock-adjustments", count, second, true, http.StatusConflict)
+	request(http.MethodPost, adjustmentPath, `{"counted_at":"2026-11-19","quantity":"9.5","reason":" "}`, first, true, http.StatusBadRequest)
+	response = request(http.MethodPost, adjustmentPath, count, first, true, http.StatusCreated)
+	assert.JSONEq(t, `{"adjustment":"-0.500000"}`, response.Body.String())
+	request(http.MethodPost, adjustmentPath, count, first, true, http.StatusConflict)
+
+	require.NoError(t, pool.QueryRow(ctx, `
+		SELECT count(*) FROM stock_movements
+		WHERE product_id = $1 AND source_type = 'adjustment' AND quantity = -0.5
+		  AND movement_date = '2026-11-19' AND unit = 'kg' AND notes = 'Contagem física'
+	`, product.ID).Scan(&movements))
+	assert.Equal(t, 1, movements)
+	response = request(http.MethodGet, path, "", first, false, http.StatusOK)
+	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &products))
+	require.NotNil(t, products[0].StockBalance)
+	assert.Equal(t, "12.000000", *products[0].StockBalance)
 }
