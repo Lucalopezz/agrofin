@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
-import { Feedback, PageHeading, SectionCard } from '@/features/painel/components/page-ui'
+import { Feedback, PageHeading } from '@/features/painel/components/page-ui'
 import { Button } from '@/shared/components/ui/button'
 import { ProductForm } from '../components/product-form'
 import { ProductList } from '../components/product-list'
@@ -24,7 +24,7 @@ export function InsumosPage() {
         action={
           <Button
             ref={newButton}
-            aria-expanded={showForm}
+            aria-haspopup="dialog"
             onClick={() => {
               setSaved(false)
               setShowForm(true)
@@ -36,15 +36,14 @@ export function InsumosPage() {
       />
       {saved && <Feedback>Insumo cadastrado. Estoque a conferir.</Feedback>}
       {showForm && (
-        <SectionCard title="Novo insumo">
-          <ProductForm
-            onSaved={() => {
-              closeForm()
-              setSaved(true)
-            }}
-            onCancel={closeForm}
-          />
-        </SectionCard>
+        <ProductForm
+          inDialog
+          onSaved={() => {
+            closeForm()
+            setSaved(true)
+          }}
+          onCancel={closeForm}
+        />
       )}
       <ProductList />
     </>

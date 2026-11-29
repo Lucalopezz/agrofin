@@ -33,6 +33,7 @@ function openExpenses(read: (url: URL, request: RequestInit) => Response | Promi
 }
 
 async function newExpenseForm() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Nova despesa' }))
   return within(await screen.findByRole('form', { name: 'Nova despesa' }))
 }
 
@@ -67,7 +68,7 @@ it('registra, edita e exclui despesas, atualizando a lista e o relatório da con
 
   expect(await screen.findByText('Despesa registrada.')).toBeVisible()
   expect(screen.getByText('Total pago no período · R$ 123,45')).toBeVisible()
-  expect(form.getByLabelText('Valor (R$)')).toHaveValue('')
+  expect(screen.queryByRole('dialog', { name: 'Nova despesa' })).not.toBeInTheDocument()
   expect(fetchMock).toHaveBeenCalledWith(`${prefix}/expenses`, expect.objectContaining({
     method: 'POST',
     body: JSON.stringify({ paid_at: paidAt, category: existing.category, description: '', amount_cents: 12345 }),

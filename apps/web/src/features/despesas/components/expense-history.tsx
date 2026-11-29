@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FormActions, SectionCard } from '@/features/painel/components/page-ui'
 import { sentenceCase } from '@/features/painel/lib/sentence-case'
+import { FormDialog } from '@/shared/components/form-dialog'
 import { Button } from '@/shared/components/ui/button'
 import { money } from '@/shared/lib/money'
 import { displayDate, periodLabel, type Period } from '@/shared/lib/period'
@@ -81,36 +82,40 @@ export function ExpenseHistory({ period, write, onUpdate, onDelete }: Props) {
                   <p>Pago em {displayDate(expense.paid_at)}</p>
                   {expense.description && <p>{expense.description}</p>}
                   {action === 'edit' && (
-                    <ExpenseForm
-                      expense={expense}
-                      busy={write.busy}
-                      error={write.errorFor('update', expense.id)}
-                      onSave={(input) => saveExpense(expense.id, input)}
-                      onCancel={() => select(null)}
-                    />
+                    <FormDialog title="Editar despesa" busy={write.busy} onClose={() => select(null)}>
+                      <ExpenseForm
+                        expense={expense}
+                        busy={write.busy}
+                        error={write.errorFor('update', expense.id)}
+                        onSave={(input) => saveExpense(expense.id, input)}
+                        onCancel={() => select(null)}
+                      />
+                    </FormDialog>
                   )}
                   {action === 'delete' && (
-                    <div className="expense-confirm">
-                      <p>Excluir esta despesa paga?</p>
-                      {deleteError && <p role="alert">{deleteError}</p>}
-                      <FormActions>
-                        <Button variant="destructive" disabled={write.busy} onClick={() => void confirmDelete(expense.id)}>
-                          Confirmar exclusão
-                        </Button>
-                        <Button variant="outline" disabled={write.busy} onClick={() => select(null)}>Cancelar</Button>
-                      </FormActions>
-                    </div>
+                    <FormDialog title="Excluir despesa" busy={write.busy} onClose={() => select(null)}>
+                      <div className="demo-form">
+                        <p>Excluir o pagamento de {money(expense.amount_cents)} da categoria {expense.category}?</p>
+                        {deleteError && <p role="alert">{deleteError}</p>}
+                        <FormActions>
+                          <Button variant="destructive" disabled={write.busy} onClick={() => void confirmDelete(expense.id)}>
+                            Confirmar exclusão
+                          </Button>
+                          <Button variant="outline" disabled={write.busy} onClick={() => select(null)}>Cancelar</Button>
+                        </FormActions>
+                      </div>
+                    </FormDialog>
                   )}
-                  {action === null && (
-                    <FormActions>
-                      <Button variant="outline" disabled={write.busy} onClick={() => select({ id: expense.id, kind: 'edit' })}>
-                        Editar
-                      </Button>
-                      <Button variant="outline" disabled={write.busy} onClick={() => select({ id: expense.id, kind: 'delete' })}>
-                        Excluir
-                      </Button>
-                    </FormActions>
-                  )}
+                  <FormActions>
+                    <Button variant="outline" aria-haspopup="dialog" disabled={write.busy}
+                      onClick={() => select({ id: expense.id, kind: 'edit' })}>
+                      Editar
+                    </Button>
+                    <Button variant="outline" aria-haspopup="dialog" disabled={write.busy}
+                      onClick={() => select({ id: expense.id, kind: 'delete' })}>
+                      Excluir
+                    </Button>
+                  </FormActions>
                 </li>
               )
             })}

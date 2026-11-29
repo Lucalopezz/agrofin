@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useEmployees } from '@/features/funcionarios/hooks/use-employees'
 import {
-  FieldInput, FieldSelect, FieldTextarea, FormActions, FormField, SectionCard,
+  FieldInput, FieldSelect, FieldTextarea, FormActions, FormField,
 } from '@/features/painel/components/page-ui'
 import { Button } from '@/shared/components/ui/button'
 import { parseCents } from '@/shared/lib/money'
@@ -38,7 +38,7 @@ export function DailyWorkForm({ period, busy, error, onSave, onCancel }: Props) 
   }
 
   return (
-    <SectionCard title="Registrar diária" className="payment-editor-card">
+    <div className="demo-form">
       {staff.loading && <p role="status">Carregando funcionários…</p>}
       {staff.error && (
         <FormActions>
@@ -83,6 +83,6 @@ export function DailyWorkForm({ period, busy, error, onSave, onCancel }: Props) 
           <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>Cancelar</Button>
         </FormActions>
       </form>
-    </SectionCard>
+    </div>
   )
 }

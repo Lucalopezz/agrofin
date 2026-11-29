@@ -3,6 +3,7 @@ import {
   FieldInput, FieldSelect, FieldTextarea, FormActions, FormField,
 } from '@/features/painel/components/page-ui'
 import { Button } from '@/shared/components/ui/button'
+import { FormDialog } from '@/shared/components/form-dialog'
 import { ApiError } from '@/shared/lib/api-client'
 import { useCreateProduct } from '../hooks/use-products'
 import type { Product, ProductInput } from '../types'
@@ -10,9 +11,10 @@ import type { Product, ProductInput } from '../types'
 type Props = {
   onSaved: (product: Product) => void
   onCancel: () => void
+  inDialog?: boolean
 }
 
-export function ProductForm({ onSaved, onCancel }: Props) {
+export function ProductForm({ onSaved, onCancel, inDialog = false }: Props) {
   const [name, setName] = useState('')
   const [category, setCategory] = useState<ProductInput['category']>('fertilizante')
   const [unit, setUnit] = useState('')
@@ -42,7 +44,7 @@ export function ProductForm({ onSaved, onCancel }: Props) {
     }
   }
 
-  return (
+  const form = (
     <form className="demo-form" aria-label="Novo insumo" onSubmit={submit}>
       <FormField label="Nome">
         <FieldInput
@@ -50,7 +52,7 @@ export function ProductForm({ onSaved, onCancel }: Props) {
           onChange={(event) => setName(event.target.value)}
           disabled={write.isPending}
           required
-          autoFocus
+          autoFocus={!inDialog}
         />
       </FormField>
       <div className="form-grid">
@@ -98,4 +100,7 @@ export function ProductForm({ onSaved, onCancel }: Props) {
       </FormActions>
     </form>
   )
+  return inDialog
+    ? <FormDialog title="Novo insumo" busy={write.isPending} onClose={onCancel}>{form}</FormDialog>
+    : form
 }

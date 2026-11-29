@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { FormActions, SectionCard } from '@/features/painel/components/page-ui'
+import { FormDialog } from '@/shared/components/form-dialog'
 import { Button } from '@/shared/components/ui/button'
 import { money } from '@/shared/lib/money'
 import { periodLabel, type Period } from '@/shared/lib/period'
@@ -108,21 +109,23 @@ function PayrollEmployee({
           onClick={() => setDetails(!details)}>
           {details ? 'Ocultar lançamentos' : 'Ver lançamentos'}
         </Button>
-        {!isPaying && employee.remaining_amount_cents > 0 && (
-          <Button type="button" disabled={busy || !canPay} onClick={onPay}>Pagar</Button>
+        {employee.remaining_amount_cents > 0 && (
+          <Button type="button" aria-haspopup="dialog" disabled={busy || !canPay} onClick={onPay}>Pagar</Button>
         )}
         {employee.remaining_amount_cents === 0 && <strong>Quitado</strong>}
       </FormActions>
       {isPaying && (
-        <PaymentForm
-          employee={employee}
-          period={period}
-          busy={busy}
-          canPay={canPay}
-          error={error}
-          onSave={onSave}
-          onCancel={onCancel}
-        />
+        <FormDialog title={`Pagar ${employee.employee.name}`} busy={busy} onClose={onCancel}>
+          <PaymentForm
+            employee={employee}
+            period={period}
+            busy={busy}
+            canPay={canPay}
+            error={error}
+            onSave={onSave}
+            onCancel={onCancel}
+          />
+        </FormDialog>
       )}
       <div id={detailId} hidden={!details}>
         {details && <PayrollDetails employeeId={employee.employee.id} period={period} />}

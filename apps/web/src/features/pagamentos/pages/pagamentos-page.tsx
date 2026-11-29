@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { weekOf } from '@/features/colheita/lib/entries'
 import { Feedback, PageHeading } from '@/features/painel/components/page-ui'
 import { PeriodFilter } from '@/features/painel/components/period-filter'
+import { FormDialog } from '@/shared/components/form-dialog'
 import { Button } from '@/shared/components/ui/button'
 import { displayDate, operationalDate } from '@/shared/lib/period'
 import { DailyWorkForm } from '../components/daily-work-form'
@@ -47,11 +48,11 @@ export function PagamentosPage() {
         eyebrow="Produção"
         title="Pagamentos"
         description="Confira o que a equipe trabalhou e registre os pagamentos do período."
-        action={!dailyOpen && (
-          <Button variant="outline" disabled={write.busy} onClick={() => toggleDaily(true)}>
+        action={
+          <Button variant="outline" aria-haspopup="dialog" disabled={write.busy} onClick={() => toggleDaily(true)}>
             Registrar diária
           </Button>
-        )}
+        }
       />
       {notice && <Feedback>{notice}</Feedback>}
       <PeriodFilter
@@ -64,13 +65,15 @@ export function PagamentosPage() {
         disabled={write.busy}
       />
       {dailyOpen && (
-        <DailyWorkForm
-          period={period}
-          busy={write.busy}
-          error={write.errorFor('dailyWork')}
-          onSave={(input) => void saveDaily(input)}
-          onCancel={() => toggleDaily(false)}
-        />
+        <FormDialog title="Registrar diária" busy={write.busy} onClose={() => toggleDaily(false)}>
+          <DailyWorkForm
+            period={period}
+            busy={write.busy}
+            error={write.errorFor('dailyWork')}
+            onSave={(input) => void saveDaily(input)}
+            onCancel={() => toggleDaily(false)}
+          />
+        </FormDialog>
       )}
       {query.isPending && <p role="status">Carregando pagamentos…</p>}
       {query.isError && (
