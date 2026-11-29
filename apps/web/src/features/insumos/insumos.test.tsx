@@ -168,3 +168,41 @@ it('mantém os campos do saldo inicial após falha e envia uma única alteraçã
   fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
   expect(open).toHaveFocus()
 })
+
+it('envia a contagem física e exibe a diferença e o novo saldo confirmados', async () => {
+  let stockBalance = '12.000000'
+  const adjust = vi.fn((request: RequestInit) => {
+    expect(JSON.parse(String(request.body))).toEqual({
+      counted_at: '2026-11-21', quantity: '10.75', reason: 'Conferência do depósito',
+    })
+    stockBalance = '10.750000'
+    return json({ adjustment: '-1.250000' }, 201)
+  })
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options = {}) => {
+    const path = String(url)
+    if (path.endsWith('/auth/me')) return json({ user: { id: 'cliente', name: 'Cliente' } })
+    if (path.endsWith('/input-products')) {
+      return json([{ ...pendingProduct, stock_control_state: 'tracked', stock_balance: stockBalance }])
+    }
+    expect(path).toBe('/api/v1/input-products/p1/stock-adjustments')
+    expect(options.method).toBe('POST')
+    return adjust(options)
+  })
+  window.history.replaceState(null, '', '#/demo/insumos')
+  renderWithQuery(<SessionProvider><App /></SessionProvider>)
+
+  const open = await screen.findByRole('button', { name: 'Ajustar estoque de Adubo' })
+  fireEvent.click(open)
+  fireEvent.change(screen.getByLabelText('Data da contagem'), { target: { value: '2026-11-21' } })
+  fireEvent.change(screen.getByLabelText('Quantidade contada (kg)'), { target: { value: '10,75' } })
+  const save = screen.getByRole('button', { name: 'Salvar ajuste' })
+  fireEvent.click(save)
+  expect(screen.getByRole('alert')).toHaveTextContent('Informe o motivo do ajuste')
+  expect(adjust).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByLabelText('Motivo do ajuste'), { target: { value: ' Conferência do depósito ' } })
+  fireEvent.click(save)
+  expect(await screen.findByText('Saldo registrado: 10,75 kg')).toBeVisible()
+  expect(await screen.findByText('Ajuste registrado para Adubo: -1,25 kg.')).toBeVisible()
+  expect(open).toHaveFocus()
+  expect(adjust).toHaveBeenCalledTimes(1)
+})

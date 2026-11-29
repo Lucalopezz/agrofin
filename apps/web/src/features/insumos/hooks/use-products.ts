@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { privateQueries } from '@/app/query-client'
 import { useSession } from '@/features/auth/session-context'
 import { ApiError } from '@/shared/lib/api-client'
-import { createProduct, listProducts, setOpeningStock } from '../api/products'
+import { adjustStock, createProduct, listProducts, setOpeningStock } from '../api/products'
 import type { Product } from '../types'
 
 const productsKey = (userId?: string) => [...privateQueries, userId, 'input-products'] as const
@@ -55,10 +55,18 @@ export function useCreateProduct() {
 }
 
 export function useSetOpeningStock() {
+  return useStockWrite(setOpeningStock)
+}
+
+export function useAdjustStock() {
+  return useStockWrite(adjustStock)
+}
+
+function useStockWrite<Input, Result>(mutationFn: (input: Input) => Promise<Result>) {
   const { user, refresh } = useSession()
   const client = useQueryClient()
   return useMutation({
-    mutationFn: setOpeningStock,
+    mutationFn,
     gcTime: 0,
     retry: false,
     onSuccess: () => refreshProducts(client, user?.id),

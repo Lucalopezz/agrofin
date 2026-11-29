@@ -18,3 +18,15 @@ export function setOpeningStock({ productId, ...input }: OpeningStockInput) {
     body: JSON.stringify(input),
   })
 }
+
+export function adjustStock({ productId, ...input }: {
+  productId: string
+  counted_at: string
+  quantity: string
+  reason: string
+}) {
+  return apiRequest<{ adjustment: string }>(`/input-products/${productId}/stock-adjustments`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}

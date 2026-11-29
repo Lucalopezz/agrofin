@@ -3,16 +3,18 @@ import { Package } from 'lucide-react'
 import { Feedback, SectionCard } from '@/features/painel/components/page-ui'
 import { Button } from '@/shared/components/ui/button'
 import { useProducts } from '../hooks/use-products'
+import { formatQuantity } from '../lib/quantity'
 import { OpeningStockForm } from './opening-stock-form'
 import { PurchaseForm } from './purchase-form'
+import { StockAdjustmentForm } from './stock-adjustment-form'
 
-type ProductAction = 'opening' | 'purchase'
-
-function displayBalance(value: string) {
-  const [whole, fraction = ''] = value.split('.')
-  const decimals = fraction.replace(/0+$/, '')
-  return decimals ? `${whole},${decimals}` : whole
+const productForms = {
+  opening: OpeningStockForm,
+  purchase: PurchaseForm,
+  adjustment: StockAdjustmentForm,
 }
+
+type ProductAction = keyof typeof productForms
 
 export function ProductList() {
   const [activeForm, setActiveForm] = useState<{ id: string; action: ProductAction } | null>(null)
@@ -60,12 +62,12 @@ export function ProductList() {
       <div className="inventory-list">
         {products.map((product) => {
           const active = activeForm?.id === product.id ? activeForm.action : undefined
-          const Form = active === 'opening' ? OpeningStockForm : PurchaseForm
+          const Form = active ? productForms[active] : null
           const pending = product.stock_control_state === 'pending'
           const balance = product.stock_balance
           const recordedStock = balance == null
             ? 'Estoque acompanhado'
-            : `Saldo registrado: ${displayBalance(balance)} ${product.default_unit}`
+            : `Saldo registrado: ${formatQuantity(balance)} ${product.default_unit}`
 
           return (
             <article className="inventory-row" key={product.id}>
@@ -94,6 +96,18 @@ export function ProductList() {
                       Conferir estoque
                     </Button>
                   )}
+                  {!pending && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={activeForm !== null && active !== 'adjustment'}
+                      aria-expanded={active === 'adjustment'}
+                      aria-label={`Ajustar estoque de ${product.name}`}
+                      onClick={(event) => openForm(product.id, 'adjustment', event.currentTarget)}
+                    >
+                      Ajustar estoque
+                    </Button>
+                  )}
                   <Button
                     type="button"
                     variant="outline"
@@ -106,7 +120,7 @@ export function ProductList() {
                   </Button>
                 </div>
               </div>
-              {active && (
+              {Form && (
                 <div className="col-span-full min-w-0 pb-3">
                   <Form product={product} onClose={closeForm} />
                 </div>
