@@ -1,4 +1,4 @@
-// Verifica a gravação do consumo e a consulta de pulverizações por conta.
+// Verifica a gravação, a consulta e as correções de pulverizações por conta.
 package pulverizacoes
 
 import (
@@ -64,7 +64,7 @@ func TestCreateApplicationIntegration(t *testing.T) {
 	owner, other := uuid.NewString(), uuid.NewString()
 	t.Cleanup(func() {
 		// Os dados deste teste podem coexistir com outras contas no mesmo banco.
-		for _, table := range []string{"stock_movements", "spraying_inputs", "spray_applications", "input_products"} {
+		for _, table := range []string{"spraying_input_corrections", "stock_movements", "spraying_inputs", "spray_applications", "input_products"} {
 			_, err := pool.Exec(context.Background(), "DELETE FROM "+table+" WHERE user_id IN ($1,$2)", owner, other)
 			assert.NoError(t, err)
 		}
@@ -158,4 +158,54 @@ func TestCreateApplicationIntegration(t *testing.T) {
 		{ProductID: liters, ProductName: "Produto", Quantity: "0.000001", Unit: "L"},
 		{ProductID: kilos, ProductName: "Produto", Quantity: "3.500000", Unit: "kg"},
 	}, records[0].Inputs)
+
+	correct := func(userID, productID, quantity string, status int) {
+		t.Helper()
+		path := "/spray-applications/" + created.ID + "/inputs/" + productID
+		req := httptest.NewRequest(http.MethodPatch, path, strings.NewReader(fmt.Sprintf(`{"quantity":%q}`, quantity)))
+		req.Header.Set("Content-Type", "application/json")
+		req = req.WithContext(auth.WithPrincipal(req.Context(), auth.Principal{UserID: userID}))
+		res := httptest.NewRecorder()
+		mux.ServeHTTP(res, req)
+		require.Equal(t, status, res.Code, res.Body.String())
+	}
+	correct("", kilos, "2", http.StatusUnauthorized)
+	correct(other, kilos, "2", http.StatusNotFound)
+	correct(owner, foreign, "2", http.StatusNotFound)
+	correct(owner, kilos, "0", http.StatusBadRequest)
+	correct(owner, kilos, "2", http.StatusNoContent)
+	correct(owner, kilos, "2.25", http.StatusNoContent)
+	correct(owner, kilos, "2.250000", http.StatusNoContent)
+
+	history = get(owner, singleDay, http.StatusOK)
+	records = nil
+	require.NoError(t, json.Unmarshal(history.Body.Bytes(), &records))
+	require.Len(t, records, 1)
+	require.Equal(t, created.ID, records[0].ID)
+	assert.Equal(t, "2026-11-21", records[0].AppliedAt)
+	assert.Equal(t, "Pomar", records[0].Notes)
+	require.NotNil(t, records[0].MoonPhase)
+	assert.Equal(t, "waxing_gibbous", *records[0].MoonPhase)
+	var item usedInput
+	for _, input := range records[0].Inputs {
+		if input.ProductID == kilos {
+			item = input
+		}
+	}
+	assert.Equal(t, "2.250000", item.Quantity)
+	require.Len(t, item.Corrections, 2)
+	assert.Equal(t, "3.500000", item.Corrections[0].PreviousQuantity)
+	assert.Equal(t, "2.000000", item.Corrections[0].CorrectedQuantity)
+	assert.Equal(t, "2.000000", item.Corrections[1].PreviousQuantity)
+	assert.Equal(t, "2.250000", item.Corrections[1].CorrectedQuantity)
+
+	// A correção acrescenta movimentos de diferença e mantém a baixa original.
+	var total, original string
+	err = pool.QueryRow(ctx, `
+		SELECT sum(quantity)::text, max(quantity) FILTER (WHERE source_type = 'spraying')::text
+		FROM stock_movements WHERE user_id = $1 AND product_id = $2 AND movement_date = '2026-11-21'
+	`, owner, kilos).Scan(&total, &original)
+	require.NoError(t, err)
+	assert.Equal(t, "-2.250000", total)
+	assert.Equal(t, "-3.500000", original)
 }

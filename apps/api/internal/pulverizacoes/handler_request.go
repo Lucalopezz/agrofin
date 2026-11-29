@@ -1,4 +1,4 @@
-// Valida períodos de consulta e os campos enviados ao registrar uma pulverização.
+// Valida períodos de consulta, lançamentos e correções de pulverizações.
 package pulverizacoes
 
 import (
@@ -104,4 +104,32 @@ func validMoonPhase(phase string) bool {
 	default:
 		return false
 	}
+}
+
+func decodeInputCorrection(w http.ResponseWriter, r *http.Request) (inputCorrection, bool) {
+	type request struct {
+		Quantity string `json:"quantity"`
+	}
+	body, err := httpjson.Decode[request](w, r)
+	switch {
+	case errors.Is(err, httpjson.ErrUnsupportedMediaType):
+		writeError(w, http.StatusUnsupportedMediaType, "Envie o corpo como application/json")
+	case errors.Is(err, httpjson.ErrBodyTooLarge):
+		writeError(w, http.StatusRequestEntityTooLarge, "Corpo da requisição excede 4 KiB")
+	case err != nil || body == nil:
+		writeError(w, http.StatusBadRequest, "Envie a quantidade corrigida")
+	default:
+		applicationID, applicationErr := uuid.Normalize(r.PathValue("id"))
+		productID, productErr := uuid.Normalize(r.PathValue("productID"))
+		quantity, validQuantity := insumos.ParseQuantity(body.Quantity)
+		switch {
+		case applicationErr != nil || productErr != nil:
+			writeError(w, http.StatusBadRequest, "Informe identificadores válidos para a pulverização e o insumo")
+		case !validQuantity:
+			writeError(w, http.StatusBadRequest, "Informe uma quantidade positiva com até seis casas decimais")
+		default:
+			return inputCorrection{applicationID: applicationID, productID: productID, quantity: quantity}, true
+		}
+	}
+	return inputCorrection{}, false
 }

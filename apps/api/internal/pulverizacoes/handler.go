@@ -1,7 +1,8 @@
-// Registra as rotas de criação e consulta de pulverizações da conta autenticada.
+// Registra as rotas de criação, consulta e correção de pulverizações da conta.
 package pulverizacoes
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -10,6 +11,26 @@ import (
 
 func RegisterRoutes(mux *http.ServeMux, pool *pgxpool.Pool, requireSession func(http.Handler) http.Handler) {
 	repo := repository{pool: pool}
+	mux.Handle("PATCH /spray-applications/{id}/inputs/{productID}", requireSession(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		principal, ok := auth.PrincipalFromContext(r.Context())
+		if !ok {
+			writeError(w, http.StatusUnauthorized, "Autenticação necessária")
+			return
+		}
+		correction, ok := decodeInputCorrection(w, r)
+		if !ok {
+			return
+		}
+		err := repo.correctInput(r.Context(), principal.UserID, correction)
+		switch {
+		case errors.Is(err, errInputNotFound):
+			writeError(w, http.StatusNotFound, "Insumo da pulverização não encontrado")
+		case err != nil:
+			writePersistenceError(w, err)
+		default:
+			w.WriteHeader(http.StatusNoContent)
+		}
+	})))
 	mux.Handle("GET /spray-applications", requireSession(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		principal, ok := auth.PrincipalFromContext(r.Context())
 		if !ok {

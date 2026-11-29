@@ -62,6 +62,10 @@
       "value": "2026-11-30"
     },
     {
+      "key": "spray_application_id",
+      "value": ""
+    },
+    {
       "key": "product_id",
       "value": ""
     },
@@ -910,7 +914,7 @@
       ]
     },
     {
-      "name": "Manual - Ajustar estoque",
+      "name": "Manual - Ajustar estoque e corrigir pulverização",
       "description": "Execute individualmente. As requisições alteram o saldo registrado do insumo.",
       "item": [
         {
@@ -935,6 +939,36 @@
             "body": {
               "mode": "raw",
               "raw": "{\"counted_at\":\"2026-11-21\",\"quantity\":\"11\",\"reason\":\"Contagem física\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Corrigir quantidade usada",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/spray-applications/{{spray_application_id}}/inputs/{{product_id}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Agrofin-Request",
+                "value": "1"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"quantity\":\"2\"}",
               "options": {
                 "raw": {
                   "language": "json"
