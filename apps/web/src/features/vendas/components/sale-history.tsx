@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { FormActions, SectionCard } from '@/features/painel/components/page-ui'
+import { FormDialog } from '@/shared/components/form-dialog'
 import { Button } from '@/shared/components/ui/button'
 import { money } from '@/shared/lib/money'
 import { displayDate, periodLabel, type Period } from '@/shared/lib/period'
@@ -118,18 +119,22 @@ function SaleDetail({ sale, write, canReceive, onReceipt }: Pick<RowProps, 'sale
       </dl>
       {sale.discount && <p>Motivo do desconto · {sale.discount.reason}</p>}
       {sale.notes && <p>{sale.notes}</p>}
-      {sale.receivable_amount_cents > 0 && !receiving && (
-        <Button disabled={write.busy || !canReceive} onClick={() => toggleReceipt(true)}>Registrar recebimento</Button>
+      {sale.receivable_amount_cents > 0 && (
+        <Button aria-haspopup="dialog" disabled={write.busy || !canReceive} onClick={() => toggleReceipt(true)}>
+          Registrar recebimento
+        </Button>
       )}
       {receiving && (
-        <ReceiptForm
-          balance={sale.receivable_amount_cents}
-          busy={write.busy}
-          canReceive={canReceive}
-          error={write.errorFor('receipt', sale.id)}
-          onSave={(cents) => void save(cents)}
-          onCancel={() => toggleReceipt(false)}
-        />
+        <FormDialog title="Registrar recebimento" busy={write.busy} onClose={() => toggleReceipt(false)}>
+          <ReceiptForm
+            balance={sale.receivable_amount_cents}
+            busy={write.busy}
+            canReceive={canReceive}
+            error={write.errorFor('receipt', sale.id)}
+            onSave={(cents) => void save(cents)}
+            onCancel={() => toggleReceipt(false)}
+          />
+        </FormDialog>
       )}
     </div>
   )

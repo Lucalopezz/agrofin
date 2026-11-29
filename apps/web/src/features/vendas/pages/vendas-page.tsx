@@ -1,7 +1,10 @@
 import { useState } from 'react'
+import { Plus } from 'lucide-react'
 import { weekOf } from '@/features/colheita/lib/entries'
 import { Feedback, PageHeading } from '@/features/painel/components/page-ui'
 import { PeriodFilter } from '@/features/painel/components/period-filter'
+import { FormDialog } from '@/shared/components/form-dialog'
+import { Button } from '@/shared/components/ui/button'
 import { money } from '@/shared/lib/money'
 import { displayDate, operationalDate } from '@/shared/lib/period'
 import { SaleForm } from '../components/sale-form'
@@ -14,12 +17,19 @@ export function VendasPage() {
   const [selected, setSelected] = useState<string | null>(null)
   const [newlySaved, setNewlySaved] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
+  const [saleOpen, setSaleOpen] = useState(false)
+  const [saleDefaults, setSaleDefaults] = useState<{ date: string; buyer: string }>()
   const write = useSaleWrite()
+
+  function showSale(open: boolean) {
+    write.reset()
+    setSaleOpen(open)
+  }
 
   async function saveSale(input: SaleInput) {
     setNotice('')
     const result = await write.submit({ kind: 'sale', input })
-    if (result?.kind !== 'sale') return false
+    if (result?.kind !== 'sale') return
     const sale = result.saved
 
     // Abre o lançamento confirmado, inclusive quando o cliente informa
@@ -29,8 +39,9 @@ export function VendasPage() {
     }
     setSelected(sale.id)
     setNewlySaved(sale.id)
+    setSaleDefaults({ date: sale.sold_at, buyer: sale.buyer_name ?? '' })
+    setSaleOpen(false)
     setNotice(`Venda registrada. Líquido vendido de ${money(sale.net_amount_cents)}.`)
-    return true
   }
 
   async function saveReceipt(saleId: string, cents: number) {
@@ -44,11 +55,28 @@ export function VendasPage() {
 
   return (
     <>
-      <PageHeading eyebrow="Financeiro" title="Vendas" description="Registre vendas ao barracão e acompanhe os recebimentos." />
+      <PageHeading
+        eyebrow="Financeiro"
+        title="Vendas"
+        description="Registre vendas ao barracão e acompanhe o que falta receber."
+        action={
+          <Button aria-haspopup="dialog" disabled={write.busy} onClick={() => showSale(true)}>
+            <Plus size={18} aria-hidden="true" /> Nova venda
+          </Button>
+        }
+      />
       {notice && <Feedback>{notice}</Feedback>}
-      <div className="form-page-grid sales-entry-grid">
-        <SaleForm busy={write.busy} error={write.errorFor('sale')} onSave={saveSale} />
-      </div>
+      {saleOpen && (
+        <FormDialog title="Nova venda" busy={write.busy} onClose={() => showSale(false)}>
+          <SaleForm
+            defaults={saleDefaults}
+            busy={write.busy}
+            error={write.errorFor('sale')}
+            onSave={(input) => void saveSale(input)}
+            onCancel={() => showSale(false)}
+          />
+        </FormDialog>
+      )}
       <PeriodFilter
         key={`${period.start_date}/${period.end_date}`}
         period={period}

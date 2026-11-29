@@ -1,6 +1,6 @@
 import { validQuantity } from '@/features/colheita/lib/entries'
 import { parseCents } from '@/shared/lib/money'
-import { saleLabels, saleTypes, type SaleDiscount, type SaleItemInput } from '../types'
+import { saleLabels, saleTypes, type SaleDiscount, type SaleItemInput, type SaleType } from '../types'
 
 type LineDraft = { quantity: string; price: string }
 export type SaleLines = Record<typeof saleTypes[number], LineDraft>
@@ -11,6 +11,19 @@ export function emptySaleLines(): SaleLines {
     mercado: { quantity: '', price: '' },
     moagem: { quantity: '', price: '' },
   }
+}
+
+export function optionalBoxCount(value: string) {
+  const text = value.trim()
+  if (!text) return 0
+  const count = Number(text)
+  return /^\d+$/.test(text) && Number.isSafeInteger(count) ? count : null
+}
+
+export function totalClassifiedBoxes(lines: SaleLines, except?: SaleType | '') {
+  return saleTypes.reduce((total, type) => (
+    type === except ? total : total + (optionalBoxCount(lines[type].quantity) ?? 0)
+  ), 0)
 }
 
 export function saleDraftTotals(lines: SaleLines, discountText: string, reason: string) {

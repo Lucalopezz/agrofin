@@ -26,9 +26,14 @@ const example: Sale = {
   receivable_amount_cents: 53000,
 }
 
-function openSales(read: (url: URL, init: RequestInit) => Response | Promise<Response>) {
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init = {}) =>
-    read(new URL(String(url), 'http://localhost'), init))
+function openSales(
+  read: (url: URL, init: RequestInit) => Response | Promise<Response>,
+  harvest: (url: URL) => Response = () => json([]),
+) {
+  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init = {}) => {
+    const target = new URL(String(url), 'http://localhost')
+    return target.pathname === `${prefix}/harvest-entries` ? harvest(target) : read(target, init)
+  })
   window.history.replaceState(null, '', '#/demo/vendas')
   const { queryClient } = renderWithQuery(<SessionProvider><App /></SessionProvider>)
   return { fetchMock, queryClient }
@@ -39,7 +44,9 @@ function session() {
 }
 
 async function saleForm() {
-  return within(await screen.findByRole('form', { name: 'Registrar venda' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Nova venda' }))
+  const dialog = within(screen.getByRole('dialog', { name: 'Nova venda' }))
+  return within(dialog.getByRole('form', { name: 'Registrar venda' }))
 }
 
 function change(form: ReturnType<typeof within>, label: string, value: string) {
@@ -76,6 +83,7 @@ it('registra venda com desconto, muda para a semana do acerto e baixa o saldo em
   change(form, 'Preço por caixa (R$) · Exportação', '40,00')
   change(form, 'Caixas · Mercado', '5')
   change(form, 'Preço por caixa (R$) · Mercado', '30,00')
+  fireEvent.click(form.getByText('Desconto em dinheiro e observação'))
   change(form, 'Desconto (R$, opcional)', '20,00')
   change(form, 'Motivo do desconto', 'Ajuste de qualidade')
   expect(form.getByText('R$ 550,00')).toBeVisible()
@@ -83,6 +91,7 @@ it('registra venda com desconto, muda para a semana do acerto e baixa o saldo em
 
   fireEvent.click(form.getByRole('button', { name: 'Registrar venda' }))
   expect(await screen.findByText('Venda registrada. Líquido vendido de R$ 530,00.')).toBeVisible()
+  expect(screen.queryByRole('dialog', { name: 'Nova venda' })).not.toBeInTheDocument()
   expect(await screen.findByText('Motivo do desconto · Ajuste de qualidade')).toBeVisible()
   expect(screen.getByText('Vendida em 18/11/2026')).toBeVisible()
   expect(fetchMock).toHaveBeenCalledWith(`${prefix}/sales`, expect.objectContaining({
@@ -123,12 +132,55 @@ it('impede desconto acima do bruto e exige motivo quando há desconto', async ()
   const form = await saleForm()
   change(form, 'Caixas · Exportação', '1')
   change(form, 'Preço por caixa (R$) · Exportação', '20,00')
+  fireEvent.click(form.getByText('Desconto em dinheiro e observação'))
   change(form, 'Desconto (R$, opcional)', '25,00')
   fireEvent.click(form.getByRole('button', { name: 'Registrar venda' }))
   expect(form.getByText('O desconto não pode exceder o valor bruto.')).toBeVisible()
   change(form, 'Desconto (R$, opcional)', '10,00')
   expect(form.getByText('Informe o motivo do desconto.')).toBeVisible()
   expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(0)
+})
+
+it('carrega a colheita da data e aplica a retirada às caixas encaminhadas para venda', async () => {
+  const { fetchMock } = openSales((url, init) => {
+    if (url.pathname.endsWith('/auth/me')) return session()
+    return init.method === 'POST' ? json(example, 201) : json([])
+  }, (url) => json(url.searchParams.get('start_date') === day ? [
+    { employee_id: 'ana', items: [{ box_type: 'normal', quantity: 12 }] },
+    { employee_id: 'maria', items: [{ box_type: 'moagem', quantity: 6 }] },
+  ] : []))
+  const form = await saleForm()
+  change(form, 'Data da venda', day)
+  const collected = within(await form.findByRole('region', { name: 'Colheita do dia' }))
+  expect(collected.getAllByText('18')).toHaveLength(2)
+  expect(form.getByLabelText('Caixas · Moagem')).toHaveValue('')
+  change(form, 'Caixas fora da venda', '3')
+  expect(collected.getByText('15')).toBeVisible()
+  change(form, 'Caixas · Mercado', '4')
+  change(form, 'Preencher caixas restantes em', 'exportacao')
+  expect(form.getByLabelText('Caixas · Exportação')).toHaveValue('11')
+  change(form, 'Caixas fora da venda', '4')
+  expect(form.getByLabelText('Caixas · Exportação')).toHaveValue('10')
+  change(form, 'Preço por caixa (R$) · Exportação', '40,00')
+  change(form, 'Preço por caixa (R$) · Mercado', '30,00')
+  change(form, 'Caixas · Exportação', '11')
+  fireEvent.click(form.getByRole('button', { name: 'Registrar venda' }))
+  expect(form.getByRole('alert')).toHaveTextContent('Reduza a venda em 1 caixa')
+  expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(0)
+  change(form, 'Caixas · Exportação', '10')
+  fireEvent.click(form.getByRole('button', { name: 'Registrar venda' }))
+  expect(await screen.findByText(/Venda registrada/)).toBeVisible()
+  expect(fetchMock).toHaveBeenCalledWith(`${prefix}/harvest-entries?start_date=${day}&end_date=${day}`, expect.anything())
+  expect(fetchMock).toHaveBeenCalledWith(`${prefix}/sales`, expect.objectContaining({
+    method: 'POST',
+    body: JSON.stringify({
+      sold_at: day, buyer_name: '', notes: '',
+      items: [
+        { sale_type: 'exportacao', quantity: 10, unit_price_cents: 4000 },
+        { sale_type: 'mercado', quantity: 4, unit_price_cents: 3000 },
+      ],
+    }),
+  }))
 })
 
 it('no conflito de recebimento atualiza o saldo e preserva o valor sem repetir o envio', async () => {
