@@ -222,6 +222,8 @@ Na coleção Postman v2.1, a consulta de período está em **07.7 - Listar venda
 - Ao registrar pulverização, o cliente escolhe insumos existentes e informa a quantidade de cada um; o evento aparece no histórico e no calendário.
 - Se o insumo não existir, o cliente o cadastra sem perder a data e os demais campos da pulverização.
 - Se não souber o saldo anterior do insumo recém-cadastrado, o uso fica registrado e o estoque é sinalizado como pendente de conferência.
+- Em **Insumos → Ajustar estoque**, se o saldo na data informada era 12 L e a contagem foi de 11 L, a API registra um ajuste de −1 L com data e motivo. A contagem exige saldo inicial conferido.
+- No histórico de pulverizações, corrigir um item de 3 L para 2 L acrescenta +1 L ao estoque na data da aplicação. O histórico conserva a quantidade anterior e a nova. A data, a fase da Lua, a observação e os demais itens da aplicação são preservados.
 - O sistema guarda o que foi registrado; não recomenda doses nem garante adequação do produto à cultura.
 
 ### HU-14 — calendário lunar

@@ -40,6 +40,7 @@ As 22 tabelas abaixo são criadas pelas oito migrações. O diagrama mostra as c
 | `input_purchase_payments` | `id`, `user_id`, `purchase_id`, `paid_at`, valor cifrado | A compra à vista cria um pagamento com o dia da compra. O resumo de caixa usa essa tabela como origem. |
 | `spray_applications` | `id`, `user_id`, `applied_at`, observações, `moon_phase` opcional | Evento de pulverização que aparece no histórico e no calendário. |
 | `spraying_inputs` | `id`, `user_id`, `spray_application_id`, `product_id`, quantidade usada, unidade | Insumos usados em uma pulverização. Permite cadastrar e selecionar um novo produto sem perder o formulário atual. |
+| `spraying_input_corrections` | `user_id`, `product_id`, `spraying_input_id`, `stock_movement_id`, quantidades anterior e corrigida, data de gravação | Histórico de correções de quantidade, com vínculo ao movimento que registra a diferença. |
 | `stock_movements` | `id`, `user_id`, `product_id`, `movement_date`, quantidade com sinal, `source_type`, `purchase_item_id` ou `spraying_input_id` | Livro de estoque: compra, saldo inicial, uso ou ajuste. Compra e uso têm referência única à linha de origem; o saldo vem da soma dos movimentos. |
 | `audit_events` | `id`, `user_id`, `actor_id`, `happened_at`, entidade, operação, envelope cifrado | Estrutura genérica já existente; não é usada pelo registro de diárias nem pela V1 de colheitas, que não inclui edição. |
 
