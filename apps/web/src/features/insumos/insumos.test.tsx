@@ -76,12 +76,17 @@ it('permite repetir uma consulta que falhou sem exibir uma lista vazia', async (
   expect(await screen.findByText('Nenhum insumo cadastrado.')).toBeVisible()
 })
 
-it('registra a compra com quantidade fracionada e mostra o total confirmado pela API', async () => {
-  const post = vi.fn(async () => json({ id: 'compra-1', amount_cents: 3125 }, 201))
+it('registra a compra fracionada e atualiza o total pago e o saldo informado pela API', async () => {
+  let stockBalance = '10.000000'
+  const post = vi.fn(async () => {
+    stockBalance = '12.500000'
+    return json({ id: 'compra-1', amount_cents: 3125 }, 201)
+  })
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options = {}) => {
     if (String(url).endsWith('/auth/me')) return json({ user: { id: 'cliente', name: 'Cliente' } })
     if (String(url).endsWith('/input-products')) return json([{
-      id: 'p1', name: 'Adubo', category: 'fertilizante', default_unit: 'kg', stock_control_state: 'pending',
+      id: 'p1', name: 'Adubo', category: 'fertilizante', default_unit: 'kg',
+      stock_control_state: 'tracked', stock_balance: stockBalance,
     }])
     expect(url).toBe('/api/v1/input-purchases')
     expect(options.method).toBe('POST')
@@ -100,6 +105,7 @@ it('registra a compra com quantidade fracionada e mostra o total confirmado pela
   fireEvent.submit(form)
   fireEvent.submit(form)
   expect(await screen.findByText('Compra de Adubo registrada. Total pago de R$ 31,25.')).toBeVisible()
+  expect(await screen.findByText('Saldo registrado: 12,5 kg')).toBeVisible()
   expect(post).toHaveBeenCalledTimes(1)
 })
 

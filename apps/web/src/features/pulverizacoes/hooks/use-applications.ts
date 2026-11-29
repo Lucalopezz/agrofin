@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { privateQueries } from '@/app/query-client'
 import { useSession } from '@/features/auth/session-context'
+import { refreshProducts } from '@/features/insumos/hooks/use-products'
 import { ApiError } from '@/shared/lib/api-client'
 import type { Period } from '@/shared/lib/period'
 import { createApplication, listApplications } from '../api/applications'
@@ -33,8 +34,10 @@ export function useCreateApplication() {
     onSuccess: async () => {
       // Uma consulta anterior à gravação pode terminar sem a nova aplicação.
       const filter = { queryKey: applicationsKey(user?.id) }
-      await client.cancelQueries(filter)
-      await client.invalidateQueries(filter)
+      await Promise.all([
+        client.cancelQueries(filter).then(() => client.invalidateQueries(filter)),
+        refreshProducts(client, user?.id),
+      ])
     },
     onError: (error) => {
       if (error instanceof ApiError && error.status === 401) void refresh()
