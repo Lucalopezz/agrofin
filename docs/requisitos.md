@@ -26,7 +26,7 @@
 - **RF-14** Registrar compras de insumos com quantidade na unidade padrão, custo e data. Em `POST /input-purchases`, cada envio aceito cria uma compra à vista de um insumo e grava a entrada de estoque e o pagamento na mesma transação. O pagamento entra no caixa pelo dia da compra.
 - **RF-15** Registrar pulverização com data, insumos e quantidades usadas, observações e, se necessário, cadastro rápido de novo insumo no mesmo fluxo.
 - **RF-16** Dar baixa no estoque conforme o uso registrado. No cadastro rápido, permitir informar um saldo inicial ou marcar o estoque como pendente de conferência; não inventar uma compra para justificar o uso.
-- **RF-17** Mostrar calendário mensal com pulverizações, fase da Lua em cada dia e datas de transição entre fases, usando o fuso horário local.
+- **RF-17** Mostrar calendário mensal com pulverizações, fase da Lua em cada dia e datas de transição entre fases, usando o fuso horário local. O calendário usa o USNO e exibe o horário local das transições. A fase da data da pulverização é gravada quando estiver disponível.
 
 ### Contas e acesso
 
@@ -48,7 +48,6 @@
 
 - Confirmar se a classificação da venda é informada diretamente pelo barracão e se uma venda pode reunir vários tipos de caixa.
 - Definir se o estoque admite unidades diferentes e conversões (por exemplo, litro e mililitro).
-- Definir a origem dos dados das fases da Lua e se basta exibir a fase ou também o horário exato da mudança.
 - Confirmar se haverá uso sem internet.
 - Confirmar se os pagamentos e recebimentos parciais acontecem na prática; o desenho inicial os admite para evitar perda de informação.
 - Definir como lançar correções de vendas após recebimento.

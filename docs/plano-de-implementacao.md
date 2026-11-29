@@ -408,7 +408,7 @@ Cada etapa deve ser revisada antes de avançar à seguinte. A reativação e o f
 | 1. base técnica | React e Go sob a mesma origem, PostgreSQL, cadastro/Argon2id, sessão em cookie, proteção de origem e middleware que protege as rotas privadas estão disponíveis. |
 | 2. primeiro fluxo completo | Cadastrar funcionário e tarifa, registrar caixas e diárias, ver resumo semanal e registrar pagamento. Validar os exemplos de cálculo dos [critérios de aceite](criterios-de-aceite.md). |
 | 3. vendas e despesas | Registrar venda por classificação, desconto e recebimento; registrar energia e demais despesas; mostrar painel com vendido, recebido, devido, pago e saldo de caixa separados. |
-| 4. insumos e calendário | Cadastro de produtos e registro de compras à vista com entrada de estoque estão implementados na API. A tela registra pulverizações e cadastra insumos sem perder o rascunho. O histórico mensal e o calendário exibem as aplicações da conta. As fases da Lua continuam demonstrativas. |
+| 4. insumos e calendário | Cadastro de produtos e registro de compras à vista com entrada de estoque estão implementados na API. A tela registra pulverizações e cadastra insumos sem perder o rascunho. O histórico mensal e o calendário exibem as aplicações da conta. O calendário exibe as fases e os horários de transição do USNO no fuso da operação. |
 | 5. uso real | Observar o registro de uma semana com o cliente, corrigir rótulos e passos difíceis e conferir resultados com os controles que ele já usa. |
 
 O primeiro fluxo completo é o **MVP de validação**: já resolve a rotina de maior frequência e permite descobrir cedo se o lançamento por funcionário e o fechamento semanal estão simples o bastante.
@@ -458,4 +458,4 @@ O filtro opcional `active` na listagem faz parte do contrato implementado: `true
 
 - Definir modelo de criptografia por campo, serviço de chaves separado do banco e recuperação/rotação. Indicadores financeiros devem ser calculados no servidor a partir de dados autorizados; não persistir agregados sensíveis em texto aberto. [Referência: OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html).
 - Validar o caminho de deploy de React estático e API Go em um projeto Vercel Services; a configuração final depende do protótipo e da documentação vigente, pois o recurso está em beta.
-- Definir o calendário semanal, as unidades de estoque e a origem dos dados lunares com o cliente antes de fechar essas regras.
+- Definir o calendário semanal e as unidades de estoque com o cliente antes de fechar essas regras.
