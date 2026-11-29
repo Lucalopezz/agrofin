@@ -6,13 +6,12 @@ import {
   FormField,
 } from '@/features/painel/components/page-ui'
 import { Button } from '@/shared/components/ui/button'
-import { useCreateHarvestRate } from '../hooks/use-create-harvest-rate'
+import type { useCreateHarvestRate } from '../hooks/use-create-harvest-rate'
 import { localDate, parseCents } from '../lib/rates'
 import { boxLabels, boxTypes, type BoxType } from '../types'
 import { RequestError } from './request-error'
 
-export function HarvestRateForm() {
-  const create = useCreateHarvestRate()
+export function HarvestRateForm({ create }: { create: ReturnType<typeof useCreateHarvestRate> }) {
   const [type, setType] = useState<BoxType>('normal')
   const [amount, setAmount] = useState('')
   const [from, setFrom] = useState(() => localDate())
@@ -61,7 +60,7 @@ export function HarvestRateForm() {
         </FormField>
         <FormField
           label="Fim da vigência"
-          hint="Primeiro dia sem esta tarifa. Sem fim, ela impede outra tarifa futura do mesmo tipo."
+          hint="Primeiro dia em que este valor deixa de valer. Se ficar vazio, o valor continua valendo."
         >
           <FieldInput type="date" value={until} onChange={(e) => setUntil(e.target.value)} />
         </FormField>

@@ -58,6 +58,19 @@ async function fillEntry(id = person.id) {
 afterEach(() => vi.restoreAllMocks())
 
 describe('Tarifas e colheitas', () => {
+  it('mostra as tarifas da data antes da escolha do funcionário', async () => {
+    openPage()
+    const guide = await screen.findByRole('region', { name: 'Valor por caixa' })
+    const staff = await screen.findByRole('combobox', { name: 'Funcionário' })
+    expect(staff).toHaveValue('')
+    expect(guide.compareDocumentPosition(staff) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(await within(guide).findByText('R$ 5,01')).toBeVisible()
+    input('Data da colheita', '1999-12-31')
+    expect(within(guide).getAllByText('Sem tarifa')).toHaveLength(2)
+    fireEvent.click(within(guide).getByRole('button', { name: 'Consultar e cadastrar tarifas' }))
+    expect(screen.getByRole('dialog', { name: 'Tarifas de colheita' })).toBeVisible()
+  })
+
   it('abre o cadastro de funcionários a partir da lista vazia', async () => {
     openPage((path) => (path.startsWith('/employees') ? json([]) : undefined))
     expect(await screen.findByText('Nenhum funcionário ativo.')).toBeVisible()

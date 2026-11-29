@@ -8,11 +8,13 @@ import {
   SectionCard,
 } from '@/features/painel/components/page-ui'
 import { Button } from '@/shared/components/ui/button'
+import { isCivilDate } from '@/shared/lib/period'
 import { useCreateHarvestEntry } from '../hooks/use-create-harvest-entry'
 import { useHarvestRates } from '../hooks/use-harvest-rates'
 import { entryTotal, validQuantity } from '../lib/entries'
 import { activeRate, localDate, money } from '../lib/rates'
-import { boxTypes } from '../types'
+import { boxLabels, boxTypes } from '../types'
+import { HarvestRates } from './harvest-rates'
 import { QuantityField } from './quantity-field'
 import { RequestError } from './request-error'
 
@@ -25,6 +27,8 @@ export function HarvestForm({ onOpenEmployees, onSaved }: Props) {
   const [date, setDate] = useState(() => localDate())
   const [employeeId, setEmployeeId] = useState('')
   const [quantities, setQuantities] = useState({ normal: '', moagem: '' })
+  const [showRates, setShowRates] = useState(false)
+  const validDate = isCivilDate(date)
   const employee = staff.employees.find(({ id }) => id === employeeId)
   const lines = boxTypes.map((box_type) => ({
     box_type,
@@ -34,7 +38,7 @@ export function HarvestForm({ onOpenEmployees, onSaved }: Props) {
   const selected = lines.filter(({ quantity }) => quantity !== 0)
   const canSave =
     employee &&
-    date &&
+    validDate &&
     !staff.error &&
     !staff.loading &&
     rates.isSuccess &&
@@ -67,7 +71,7 @@ export function HarvestForm({ onOpenEmployees, onSaved }: Props) {
   return (
     <SectionCard title="Dados da colheita">
       <form className="demo-form" onSubmit={submit}>
-        <fieldset className="form-grid" disabled={create.isPending}>
+        <fieldset className="demo-form min-w-0" disabled={create.isPending}>
           <FormField label="Data da colheita">
             <FieldInput
               type="date"
@@ -76,6 +80,31 @@ export function HarvestForm({ onOpenEmployees, onSaved }: Props) {
               onChange={(e) => setDate(e.target.value)}
             />
           </FormField>
+          <section className="harvest-rate-guide" aria-labelledby="harvest-rate-title">
+            <div className="harvest-rate-heading">
+              <h3 id="harvest-rate-title">Valor por caixa</h3>
+              <Button type="button" variant="outline" aria-haspopup="dialog" onClick={() => setShowRates(true)}>
+                Consultar e cadastrar tarifas
+              </Button>
+            </div>
+            <p>Estes valores valem para toda a equipe na data da colheita.</p>
+            {!validDate && <p>Escolha a data para ver os valores por caixa.</p>}
+            {rates.isPending && <p role="status">Carregando tarifas...</p>}
+            <RequestError error={rates.error} retry={() => void rates.refetch()} />
+            {validDate && rates.isSuccess && (
+              <dl className="harvest-rate-values">
+                {lines.map(({ box_type, rate }) => (
+                  <div key={box_type}>
+                    <dt>{boxLabels[box_type]}</dt>
+                    <dd>{rate ? money(rate.amount_cents) : 'Sem tarifa'}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {validDate && rates.isSuccess && lines.some(({ rate }) => !rate) && (
+              <p>Cadastre o valor do tipo de caixa que falta antes de lançar caixas desse tipo.</p>
+            )}
+          </section>
           <FormField label="Funcionário">
             <FieldSelect
               value={employee?.id ?? ''}
@@ -91,21 +120,16 @@ export function HarvestForm({ onOpenEmployees, onSaved }: Props) {
               ))}
             </FieldSelect>
           </FormField>
-          {lines.map(({ box_type, rate }) => (
-            <QuantityField
-              key={box_type}
-              type={box_type}
-              value={quantities[box_type]}
-              hint={
-                rates.isSuccess
-                  ? rate
-                    ? `${money(rate.amount_cents)} por caixa`
-                    : 'Sem tarifa vigente'
-                  : undefined
-              }
-              onChange={(value) => setQuantities({ ...quantities, [box_type]: value })}
-            />
-          ))}
+          <div className="form-grid">
+            {boxTypes.map((type) => (
+              <QuantityField
+                key={type}
+                type={type}
+                value={quantities[type]}
+                onChange={(value) => setQuantities({ ...quantities, [type]: value })}
+              />
+            ))}
+          </div>
         </fieldset>
         {staff.loading && <p role="status">Carregando funcionários...</p>}
         {staff.error && (
@@ -124,13 +148,6 @@ export function HarvestForm({ onOpenEmployees, onSaved }: Props) {
             </Button>
           </div>
         )}
-        {rates.isPending && <p role="status">Carregando tarifas...</p>}
-        <RequestError error={rates.error} retry={() => void rates.refetch()} />
-        {rates.isSuccess && lines.some(({ rate }) => !rate) && (
-          <p>
-            Cadastre em Tarifas de colheita a vigência que falta para o tipo de caixa desejado.
-          </p>
-        )}
         {preview !== null && (
           <p>
             Valor estimado: <strong>{money(preview)}</strong>
@@ -144,6 +161,7 @@ export function HarvestForm({ onOpenEmployees, onSaved }: Props) {
           <Feedback>Colheita registrada. Valor devido: {entryTotal(create.data)}.</Feedback>
         )}
       </form>
+      {showRates && <HarvestRates onClose={() => setShowRates(false)} />}
     </SectionCard>
   )
 }

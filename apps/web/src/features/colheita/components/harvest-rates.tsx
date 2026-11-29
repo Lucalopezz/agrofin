@@ -1,19 +1,20 @@
-import { SectionCard } from '@/features/painel/components/page-ui'
+import { FormDialog } from '@/shared/components/form-dialog'
 import { Button } from '@/shared/components/ui/button'
+import { useCreateHarvestRate } from '../hooks/use-create-harvest-rate'
 import { useHarvestRates } from '../hooks/use-harvest-rates'
 import { displayDate, money } from '../lib/rates'
 import { boxLabels } from '../types'
 import { HarvestRateForm } from './harvest-rate-form'
 import { RequestError } from './request-error'
 
-export function HarvestRates() {
+export function HarvestRates({ onClose }: { onClose: () => void }) {
   const rates = useHarvestRates()
+  const create = useCreateHarvestRate()
   return (
-    <SectionCard title="Tarifas de colheita">
-      <details>
-        <summary>Consultar e cadastrar tarifas</summary>
-        <HarvestRateForm />
-        <h3>Tarifas cadastradas</h3>
+    <FormDialog title="Tarifas de colheita" busy={create.isPending} onClose={onClose}>
+      <HarvestRateForm create={create} />
+      <details className="harvest-rate-history">
+        <summary>Ver tarifas cadastradas</summary>
         <Button
           type="button"
           variant="outline"
@@ -45,6 +46,6 @@ export function HarvestRates() {
             <p>Nenhuma tarifa cadastrada.</p>
           ))}
       </details>
-    </SectionCard>
+    </FormDialog>
   )
 }

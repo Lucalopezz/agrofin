@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { PageHeading } from '@/features/painel/components/page-ui'
 import { HarvestForm } from '../components/harvest-form'
 import { HarvestHistory } from '../components/harvest-history'
-import { HarvestRates } from '../components/harvest-rates'
 import { weekOf } from '../lib/entries'
 
 export function ColheitaPage({ onOpenEmployees }: { onOpenEmployees: () => void }) {
@@ -29,7 +28,6 @@ export function ColheitaPage({ onOpenEmployees }: { onOpenEmployees: () => void 
             }
           }}
         />
-        <HarvestRates />
         <HarvestHistory period={period} onChange={setPeriod} />
       </div>
     </>
