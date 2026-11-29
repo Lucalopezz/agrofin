@@ -39,7 +39,7 @@ Edição de caixas ou diárias está fora da V1. Se for retomada, definir o bloq
 
 1. Abrir a ação direta e confirmar a data.
 2. Escolher os insumos usados e suas quantidades; incluir observação opcional.
-3. Se faltar um insumo, abrir um cadastro curto sobre o formulário atual. Ao voltar, o novo insumo já está selecionado.
+3. Se faltar um insumo, abrir o cadastro rápido. Após cadastrar, informar o saldo inicial ou deixar o estoque a conferir. Ao voltar, o novo insumo já está selecionado e o rascunho fica preenchido.
 4. Conferir o registro e salvar. Se o estoque for desconhecido, mostrar aviso de conferência pendente sem perder o evento.
 5. Abrir o evento salvo no calendário, se desejado.
 
