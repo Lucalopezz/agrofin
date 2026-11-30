@@ -152,9 +152,10 @@ button:disabled { cursor: not-allowed; }
 .landing-cta p { margin: 0; color: #d1decf; font-size: var(--type-body); }
 .landing-cta > button { position: relative; z-index: 1; min-height: 48px; padding: 0 19px; border-radius: 999px; color: #274a30; background: #fff; }
 .cta-orb { position: absolute; width: 490px; height: 490px; right: 13%; top: -240px; border: 1px solid #c8dfb826; border-radius: 50%; box-shadow: 0 0 0 35px #c8dfb80b, 0 0 0 70px #c8dfb807; }
-.landing-footer { max-width: 1290px; padding: 20px 7.4% 27px; margin: auto; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #e1e7de; color: #8a9588; font-size: var(--type-label); }
+.landing-footer { max-width: 1290px; padding: 20px 7.4% 27px; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #e1e7de; }
+.landing-footer .landing-brand { flex-shrink: 0; }
 .landing-footer .landing-brand img { width: 105px; opacity: .8; }
-.landing-footer > a:last-child { display: inline-flex; align-items: center; gap: 7px; color: #547452; text-decoration: none; }
+.footer-copyright { color: #637064; font-size: var(--type-label); text-align: right; }
 
 /* estrutura do painel demonstrativo */
 .demo-shell { min-height: 100dvh; display: grid; grid-template-columns: 252px minmax(0, 1fr); background: #f6f7f3; }
@@ -196,8 +197,8 @@ button:disabled { cursor: not-allowed; }
 .topbar-user { width: 30px; height: 30px; border: 0; font-size: var(--type-label); }
 .mobile-brand, .mobile-navigation { display: none; }
 .demo-content { max-width: 1510px; min-height: calc(100dvh - 103px); padding: 32px 35px 27px; margin: auto; }
-.demo-footer { min-height: 43px; padding: 0 35px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #e7ebe4; color: #637064; background: #fbfcf9; font-size: var(--type-caption); }
-.demo-footer button { padding: 5px 0; border: 0; color: #64805f; background: transparent; font-size: var(--type-label); }
+.demo-footer { min-height: 43px; padding: 0 35px; display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid #e7ebe4; color: #637064; background: #fbfcf9; font-size: var(--type-caption); }
+.demo-footer button { min-height: 44px; padding: 5px 0; flex-shrink: 0; border: 0; color: inherit; background: transparent; font-size: var(--type-label); }
 
 /* elementos compartilhados das telas */
 .page-heading { min-height: 82px; margin-bottom: 21px; display: flex; justify-content: space-between; align-items: center; gap: 20px; }
@@ -666,10 +667,8 @@ textarea.form-control { height: auto; min-height: 72px; padding-top: 10px; line-
   .landing-cta { min-height: 255px; padding: 28px 23px; margin: 0 15px 50px; align-items: flex-start; flex-direction: column; gap: 22px; border-radius: 17px; }
   .landing-cta h2 { font-size: 33px; }
   .landing-cta > button { min-height: 43px; font-size: var(--type-label); }
-  .landing-footer { min-height: 72px; padding: 13px 21px; flex-wrap: wrap; gap: 8px; }
+  .landing-footer { min-height: 72px; padding: 13px 21px; }
   .landing-footer .landing-brand img { width: 89px; }
-  .landing-footer > span { display: none; }
-  .landing-footer > a:last-child { font-size: var(--type-caption); }
 
   .demo-shell { display: block; }
   .demo-sidebar { display: none; }
@@ -789,7 +788,6 @@ textarea.form-control { height: auto; min-height: 72px; padding-top: 10px; line-
   .hero-trust { flex-direction: column; gap: 7px; }
   .hero-art { min-height: 270px; }
   .feature-card { min-height: 205px; }
-  .landing-footer > a:last-child { font-size: var(--type-caption); }
   .demo-content { padding-right: 11px; padding-left: 11px; }
   .mobile-navigation { padding-right: 8px; padding-left: 8px; }
   .page-heading { gap: 8px; }
