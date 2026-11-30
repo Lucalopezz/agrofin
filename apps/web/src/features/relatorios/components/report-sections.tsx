@@ -4,6 +4,7 @@ import { SectionCard } from '@/features/painel/components/page-ui'
 import { sentenceCase } from '@/features/painel/lib/sentence-case'
 import { Button } from '@/shared/components/ui/button'
 import { saleLabels, type PeriodSummary, type SaleType } from '../types'
+import { ReportBarChart } from './report-bar-chart'
 import {
   DailyWorkDetails, ExpenseDetails, HarvestDetails, PaymentDetails,
   ReceiptDetails, SoldDetails,
@@ -43,9 +44,15 @@ export function ReportSections({ summary }: { summary: PeriodSummary }) {
       <SectionCard title="Colheita">
         <dl className="report-values">
           <Total label="Caixas colhidas" value={count(harvest.total_boxes)} />
-          <Total label="Caixas normais" value={count(harvest.normal_boxes)} />
-          <Total label="Caixas de moagem" value={count(harvest.milling_boxes)} />
         </dl>
+        <ReportBarChart
+          label="Colheita por tipo de caixa"
+          format={count}
+          values={[
+            { label: 'Caixas normais', value: harvest.normal_boxes },
+            { label: 'Caixas de moagem', value: harvest.milling_boxes },
+          ]}
+        />
         <DetailToggle label="caixas por funcionário e lançamentos">
           {harvest.by_employee.length > 0 && (
             <ul className="report-list">
@@ -64,9 +71,16 @@ export function ReportSections({ summary }: { summary: PeriodSummary }) {
       <SectionCard title="Vendas">
         <dl className="report-values">
           <Total label="Caixas vendidas" value={count(sales.total_boxes)} />
-          {(Object.keys(saleLabels) as SaleType[]).map((type) => (
-            <Total key={type} label={saleLabels[type]} value={count(sales.boxes_by_type[type])} />
-          ))}
+        </dl>
+        <ReportBarChart
+          label="Vendas por tipo de caixa"
+          format={count}
+          values={(Object.keys(saleLabels) as SaleType[]).map((type) => ({
+            label: saleLabels[type],
+            value: sales.boxes_by_type[type],
+          }))}
+        />
+        <dl className="report-values">
           <Total label="Valor bruto vendido" value={money(sales.gross_amount_cents)} />
           <Total label="Descontos" value={money(sales.discount_amount_cents)} />
           <Total label="Valor líquido vendido" value={money(sales.net_amount_cents)} />
@@ -78,10 +92,14 @@ export function ReportSections({ summary }: { summary: PeriodSummary }) {
       </SectionCard>
 
       <SectionCard title="Equipe">
-        <dl className="report-values">
-          <Total label="Valor devido à equipe" value={money(payroll.due_amount_cents)} />
-          <Total label="Valor pago à equipe" value={money(payroll.paid_amount_cents)} />
-        </dl>
+        <ReportBarChart
+          label="Valores devidos e pagos à equipe"
+          format={money}
+          values={[
+            { label: 'Valor devido à equipe', value: payroll.due_amount_cents },
+            { label: 'Valor pago à equipe', value: payroll.paid_amount_cents },
+          ]}
+        />
         <DetailToggle label="valores devidos por funcionário">
           {payroll.by_employee.length > 0 && (
             <ul className="report-list">
@@ -101,9 +119,16 @@ export function ReportSections({ summary }: { summary: PeriodSummary }) {
       </SectionCard>
 
       <SectionCard title="Caixa">
+        <ReportBarChart
+          label="Entradas e saídas do caixa"
+          format={money}
+          values={[
+            { label: 'Valor recebido', value: cash.received_amount_cents },
+            { label: 'Pagamentos à equipe', value: payroll.paid_amount_cents, outflow: true },
+            { label: 'Despesas pagas', value: cash.paid_expenses_amount_cents, outflow: true },
+          ]}
+        />
         <dl className="report-values">
-          <Total label="Valor recebido" value={money(cash.received_amount_cents)} />
-          <Total label="Despesas pagas" value={money(cash.paid_expenses_amount_cents)} />
           {Object.entries(cash.paid_expenses_by_category).map(([category, amount]) => (
             <Total key={category} label={sentenceCase(category)} value={money(amount)} />
           ))}
