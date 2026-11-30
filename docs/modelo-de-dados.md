@@ -16,7 +16,7 @@ O pacote de colheitas também implementa `GET /harvest-entries`: filtra os lanç
 
 ## Entidades migradas
 
-As 22 tabelas abaixo são criadas pelas oito migrações. O diagrama mostra as chaves estrangeiras; as definições completas de colunas, índices e restrições estão nos arquivos SQL.
+O diagrama mostra as chaves estrangeiras. O esquema consolidado em `00014_baseline.sql` contém as definições completas de tabelas, colunas, índices e restrições da versão 14.
 
 | tabela | campos e relações principais | responsabilidade |
 | --- | --- | --- |
@@ -144,7 +144,7 @@ Como a cifra autenticada não permite somas SQL comuns e valores iguais geram te
 
 ## Migrações e conexão
 
-As migrações `00001` a `00009` criam as tabelas em ordem de dependência e adicionam sessão, perfil de gerente e cadastro de várias contas. O comando Go em `apps/api/cmd/migrate` usa [goose](https://github.com/pressly/goose) para registrar versões em `goose_db_version`. O `cmd/api` abre um pool [pgx](https://pkg.go.dev/github.com/jackc/pgx/v5/pgxpool), lê `DATABASE_URL` e confirma a conexão antes de servir HTTP. A API não aplica migrações por conta própria.
+Bancos novos partem de `00014_baseline.sql`. Bancos iniciados antes da consolidação usam `legacy/` para chegar à versão 14. A migração `00015_align_legacy_writes.sql` remove chaves de requisição antigas, preserva os lançamentos e garante o índice de pagamentos por data. O comando Go em `apps/api/cmd/migrate` usa [goose](https://github.com/pressly/goose) para registrar versões em `goose_db_version`. O `cmd/api` abre um pool [pgx](https://pkg.go.dev/github.com/jackc/pgx/v5/pgxpool), lê `DATABASE_URL` e confirma a conexão antes de servir HTTP. A API não aplica migrações por conta própria.
 
 No desenvolvimento local, `docker compose up -d --wait` inicia PostgreSQL, aplica as versões pendentes e depois inicia a API. Após adicionar outra migração, execute `docker compose run --rm migrate` para aplicá-la mesmo que o contêiner anterior já tenha terminado. Use `docker compose run --rm migrate go run ./cmd/migrate status` para consultar as versões.
 

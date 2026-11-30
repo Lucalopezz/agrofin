@@ -68,6 +68,9 @@ As portas, o prefixo da API e a origem pública podem ser alterados no `.env`. O
 | Verificar o frontend | `docker compose exec web pnpm run lint` e `docker compose exec web pnpm run build` |
 | Parar serviços, preservando o banco | `docker compose down` |
 
+As migrações criam bancos novos a partir do esquema consolidado. O comando de atualização também atende bancos existentes, preservando os lançamentos e removendo campos de requisição antigos que impediam novas gravações.
+Em bancos criados pelo esquema consolidado, reverter a versão `00014` remove as tabelas e os dados da aplicação.
+
 Para executar os testes Go com a integração PostgreSQL, carregue `.env` no shell e rode `go test ./...` em `apps/api`; o banco separado `agrofin_test` já está configurado em `TEST_DATABASE_URL` e precisa estar migrado. Sem essa variável no ambiente, os testes unitários rodam e a integração é ignorada. O CI também verifica migrações e a stack Docker. Após alterar dependências do frontend, reinicie o serviço com `docker compose restart web`; mudanças nos Dockerfiles exigem `docker compose up -d --build --wait`.
 
 ## Testar a API com Postman, Bruno ou Insomnia
