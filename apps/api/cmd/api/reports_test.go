@@ -100,9 +100,10 @@ func TestPeriodReportIntegration(t *testing.T) {
 	require.NoError(t, err)
 	saleInput := vendas.CreateSaleInput{
 		SoldAt: worked,
+		// A venda usa nove caixas. O pagamento considera as dez colhidas.
 		Items: []vendas.SaleItemInput{
 			{SaleType: vendas.SaleTypeExportacao, Quantity: 8, UnitPriceCents: 4500},
-			{SaleType: vendas.SaleTypeMercado, Quantity: 2, UnitPriceCents: 3000},
+			{SaleType: vendas.SaleTypeMercado, Quantity: 1, UnitPriceCents: 3000},
 		},
 		Discount: &vendas.SaleDiscountInput{AmountCents: 2000, Reason: "Ajuste de qualidade"},
 	}
@@ -176,11 +177,12 @@ func TestPeriodReportIntegration(t *testing.T) {
 	assert.EqualValues(t, 10, workSummary.Harvest.TotalBoxes)
 	assert.EqualValues(t, 14000, workSummary.Payroll.DueCents)
 	assert.EqualValues(t, 4000, workSummary.Payroll.ByEmployee[0].DailyWorkCents)
-	assert.EqualValues(t, 42000, workSummary.Sales.GrossCents)
+	assert.EqualValues(t, 9, workSummary.Sales.TotalBoxes)
+	assert.EqualValues(t, 39000, workSummary.Sales.GrossCents)
 	assert.EqualValues(t, 2000, workSummary.Sales.DiscountCents)
-	assert.EqualValues(t, 40000, workSummary.Sales.NetCents)
+	assert.EqualValues(t, 37000, workSummary.Sales.NetCents)
 	require.NotNil(t, workSummary.Sales.AverageNetCents)
-	assert.EqualValues(t, 4000, *workSummary.Sales.AverageNetCents)
+	assert.EqualValues(t, 4111, *workSummary.Sales.AverageNetCents)
 	assert.Zero(t, workSummary.Cash.BalanceCents)
 
 	cashSummary := read(owner, cashDay)

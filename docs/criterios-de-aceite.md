@@ -85,6 +85,7 @@ Estes exemplos tornam as histórias verificáveis. Valores são ilustrativos; n�
 
 - O funcionário deve pertencer à conta autenticada. Um registro existente pode receber pagamento mesmo depois de ficar inativo, preservando a possibilidade de quitar valores históricos.
 - O serviço calcula o devido com caixas e diárias do intervalo e subtrai pagamentos anteriores ligados ao mesmo funcionário e intervalo exato. Centavos são somados como inteiros com detecção de overflow.
+- Se o funcionário colheu 100 caixas e o barracão comprou 90, o pagamento considera as 100 caixas colhidas pelas tarifas registradas. O cliente pode quitar o valor antes de receber pela venda.
 - O repositório mantém a soma dos pagamentos e a inserção na mesma transação serializada por funcionário. Duas requisições diferentes concorrentes não podem usar o mesmo saldo disponível.
 - Cada pagamento aceito retorna `201` e cria um registro; pagar acima do restante retorna `409`. A futura interface deve impedir novos cliques enquanto o envio estiver em andamento.
 - O valor é cifrado antes de gravar. O resumo abre os envelopes somente depois do filtro por dono e intervalo; `Cache-Control: no-store` é enviado nas respostas financeiras.
@@ -203,6 +204,7 @@ Na coleção Postman v2.1, a consulta de período está em **07.7 - Listar venda
 - Energia e compras de insumos pagas aparecem como despesas com categoria e data de pagamento; o mesmo gasto não entra duas vezes por causa da movimentação de estoque.
 - O painel distingue: **valor líquido vendido**, **valor recebido**, **valor devido aos funcionários** e **valor pago aos funcionários**.
 - O **saldo de caixa do período** usa apenas recebimentos e saídas efetivamente pagas no período. Esse número não é apresentado como lucro contábil.
+- Se o cliente paga R$ 500,00 à equipe e ainda não há recebimentos nem outras saídas no período, o saldo de caixa do período é −R$ 500,00.
 - O preço médio de venda por caixa informa se considera valor bruto ou líquido após descontos; no primeiro escopo, usar o líquido vendido dividido pelas caixas vendidas.
 
 ### Consulta e conferência do resumo implementadas
