@@ -1,4 +1,5 @@
 import { ArrowRight, ClipboardList, Droplets, Leaf, Wallet } from 'lucide-react'
+import { FooterCopyright } from '@/shared/components/footer-copyright'
 import { Button } from '@/shared/components/ui/button'
 import { Navbar } from '@/shared/components/navbar'
 import { useSession } from '@/features/auth/session-context'
@@ -103,7 +104,7 @@ export function LandingPage({ onOpenDemo, onLogin, onRegister }: LandingPageProp
             height="326"
           />
         </a>
-        <span>Gestão da produção de limão</span>
+        <FooterCopyright />
       </footer>
     </div>
   )

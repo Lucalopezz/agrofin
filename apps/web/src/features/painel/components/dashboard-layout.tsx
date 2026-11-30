@@ -12,6 +12,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react'
+import { FooterCopyright } from '@/shared/components/footer-copyright'
 import { Navbar } from '@/shared/components/navbar'
 import { sentenceCase } from '@/features/painel/lib/sentence-case'
 
@@ -157,8 +158,14 @@ export function DashboardLayout({
           {children}
         </main>
         <footer className="demo-footer">
-          <span>Agrofin</span>
-          <button onClick={() => onNavigate('landing')}>Voltar à apresentação</button>
+          <button
+            type="button"
+            onClick={() => onNavigate('landing')}
+            aria-label="Agrofin, voltar à página inicial"
+          >
+            Agrofin
+          </button>
+          <FooterCopyright />
         </footer>
       </div>
     </div>
