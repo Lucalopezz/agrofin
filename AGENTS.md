@@ -50,7 +50,7 @@ Estas skills vêm do plugin da Vercel e não foram copiadas para o repositório.
 - `vercel:vercel-services` para o deploy unificado de web e API; o recurso está em beta.
 - `vercel:vercel-functions` para a execução da API Go.
 - `vercel:vercel-storage` e `vercel:env-vars` para banco e configuração.
-- `vercel:deployments-cicd` para preview, produção e CI.
+- `vercel:deployments-cicd` para produção e CI. Siga a [política de publicação](docs/plano-de-implementacao.md#publicação-na-vercel).
 - `vercel:verification` para verificar o fluxo completo após iniciar o app.
 
 Para React, a versão oficial da Vercel instalada acima fica registrada no repositório. As skills do plugin continuam úteis para recursos específicos da plataforma e devem ser verificadas contra a documentação atual.

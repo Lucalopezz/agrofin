@@ -40,6 +40,7 @@ A coleção HTTP versionada em `apps/api/bruno/agrofin.postman_collection.json` 
 - Monorepo: `apps/api` em Go e `apps/web` em React + TypeScript.
 - Backend Go com estrutura idiomática, sem impor camadas vazias. Frontend organizado por `features/<domínio>`.
 - Um projeto Vercel para frontend e API, a validar com um protótipo de Vercel Services e runtime Go antes de investir na implementação completa.
+- A Vercel será usada somente para produção a partir da `main`, conforme a [política de publicação](docs/plano-de-implementacao.md#publicação-na-vercel).
 - PostgreSQL adotado no desenvolvimento local; provedor de produção e estratégia final de chaves ainda não escolhidos.
 
 ## Decisões ainda abertas

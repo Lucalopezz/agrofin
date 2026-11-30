@@ -447,6 +447,12 @@ O servidor calcula totais e saldos, e o frontend apresenta o resultado. Cada POS
 
 O filtro opcional `active` na listagem faz parte do contrato implementado: `true` para ativos, `false` para inativos e ausência para ambos. O decodificador usa `url.ParseQuery` para rejeitar query malformada e múltiplas ocorrências antes de chamar o serviço. Um `*bool` representa os três casos: `nil` é ausência; ponteiros para `true` e `false` são filtros explícitos. Serviço e repositório recebem esse critério separado do ID do gerente. No SQL, `user_id = $1 AND ($2::boolean IS NULL OR active = $2)` mantém o dono obrigatório em todos os casos e parametriza o filtro, sem montar SQL com texto do cliente. Não é necessária migração. A coleção Postman v2.1 mantém a consulta sem filtro, adiciona exemplos de ativos e inativos e inclui a listagem de tarifas em `07.3`; o arquivo pode ser aberto no Postman ou importado no Bruno.
 
+## Publicação na Vercel
+
+A Vercel será usada somente para deploys de produção a partir da branch `main`. O projeto não terá ambientes nem deploys de Preview, inclusive para branches e pull requests.
+
+As mudanças são validadas localmente e no GitHub Actions antes do merge. Ao configurar a publicação, mantenha os deploys de Preview desativados.
+
 ## Verificações que importam
 
 - Testes de domínio para tarifa por vigência, caixas normais e de moagem, diárias, pagamento parcial e saldo semanal.
