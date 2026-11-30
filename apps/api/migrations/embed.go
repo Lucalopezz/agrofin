@@ -7,5 +7,5 @@ import "embed"
 // O goose os lê como um sistema de arquivos virtual, sem buscá-los no contêiner.
 // Ao adicionar uma migração, é preciso recompilar; go run faz isso ao notar a mudança.
 //
-//go:embed *.sql
+//go:embed *.sql legacy/*.sql
 var Files embed.FS

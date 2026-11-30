@@ -57,9 +57,46 @@ func run(args []string) error {
 		return fmt.Errorf("configurar migrações: %w", err)
 	}
 
-	// O goose usa goose_db_version para decidir quais versões executar no comando up.
-	if err := goose.RunContext(ctx, args[0], db, "."); err != nil {
+	if err := runMigrations(ctx, db, args[0]); err != nil {
 		return fmt.Errorf("executar migração %s: %w", args[0], err)
 	}
 	return nil
+}
+
+func runMigrations(ctx context.Context, db *sql.DB, command string) error {
+	const baselineVersion = 14
+
+	version, err := goose.GetDBVersionContext(ctx, db)
+	if err != nil {
+		return err
+	}
+
+	// Um banco parcialmente migrado precisa chegar à versão equivalente ao esquema consolidado.
+	if version > 0 && version < baselineVersion {
+		if command != "up" {
+			return goose.RunContext(ctx, command, db, "legacy")
+		}
+		if err := goose.UpToContext(ctx, db, "legacy", baselineVersion); err != nil {
+			return err
+		}
+	}
+
+	// A versão 14 histórica só cria correções de pulverização. Seu rollback
+	// precisa usar aquele arquivo para preservar o restante do esquema.
+	if version == baselineVersion && command == "down" {
+		var appliedLegacy bool
+		err := db.QueryRowContext(ctx, `
+			SELECT EXISTS (
+				SELECT 1 FROM goose_db_version WHERE version_id = 1 AND is_applied
+			)
+		`).Scan(&appliedLegacy)
+		if err != nil {
+			return err
+		}
+		if appliedLegacy {
+			return goose.RunContext(ctx, command, db, "legacy")
+		}
+	}
+
+	return goose.RunContext(ctx, command, db, ".")
 }
