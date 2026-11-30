@@ -57,6 +57,15 @@ Para React, a versão oficial da Vercel instalada acima fica registrada no repos
 
 Não configurar deploy só porque uma skill existe. O primeiro passo de implementação previsto é validar com um protótipo mínimo que React e Go funcionem no mesmo projeto Vercel.
 
+## fluxo de mudanças
+
+A `main` é a base das versões de produção. Toda mudança no repositório, inclusive em documentação e configuração, entra na `main` por pull request. Push direto, force push e exclusão da `main` são proibidos.
+
+1. Use uma issue existente ou abra uma no GitHub com o objetivo e o que precisa ser verificado.
+2. Crie uma branch nova a partir de `origin/main` atualizada. Inclua o número da issue no nome, como `fix/42-corrigir-recebimento`.
+3. Publique a branch e abra um pull request para `main`. Vincule a issue com `Closes #42` quando o PR concluir o trabalho. Descreva o que mudou e o que foi validado.
+4. Antes do merge, revise o diff e confirme que os checks `frontend`, `backend` e `docker compose` passaram.
+
 ## trabalho no repositório
 
 - Antes de criar arquivos, identifique a aplicação e o domínio que os possuem. Código compartilhado precisa ter uso real em mais de um lugar.
