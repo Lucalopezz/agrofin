@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { App } from '@/app/app'
 import { SessionProvider } from '@/features/auth/session'
@@ -58,6 +58,34 @@ function openPage(hash: string, override?: (path: string) => Response | undefine
 afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+})
+
+it('compara valores do resumo em barras e mantém visíveis os zeros e o saldo negativo', async () => {
+  openPage(`#/demo/relatorios${filters}`, (path) => {
+    if (path !== `/reports/period-summary${filters}`) return
+    return json({
+      ...report,
+      harvest: { ...report.harvest, total_boxes: 100, normal_boxes: 80, milling_boxes: 20 },
+    })
+  })
+
+  const harvestChart = await screen.findByLabelText('Colheita por tipo de caixa')
+  expect(within(harvestChart).getByText('80')).toBeVisible()
+  expect(within(harvestChart).getByText('20')).toBeVisible()
+  const harvestBars = harvestChart.querySelectorAll('.report-bar-fill')
+  expect(harvestBars[0]).toHaveStyle({ inlineSize: '100%' })
+  expect(harvestBars[1]).toHaveStyle({ inlineSize: '25%' })
+
+  const salesChart = screen.getByLabelText('Vendas por tipo de caixa')
+  expect(within(salesChart).getAllByText('0')).toHaveLength(3)
+  for (const bar of salesChart.querySelectorAll('.report-bar-fill')) {
+    expect(bar).toHaveStyle({ inlineSize: '0%' })
+  }
+
+  const cashChart = screen.getByLabelText('Entradas e saídas do caixa')
+  expect(within(cashChart).getByText('Pagamentos à equipe')).toBeVisible()
+  expect(within(cashChart).getByText('R$ 60,00')).toBeVisible()
+  expect(screen.getByText('-R$ 0,25')).toBeVisible()
 })
 
 it('mantém os lançamentos de caixa em uma consulta sob demanda com o período aplicado', async () => {

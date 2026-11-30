@@ -848,6 +848,28 @@ textarea.form-control { height: auto; min-height: 72px; padding-top: 10px; line-
   border-bottom: 1px solid #e5eae2;
 }
 .report-values dd { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.report-bar-chart { gap: 12px; margin-block: 12px; }
+.report-bar-chart > div {
+  position: relative;
+  padding-bottom: 14px;
+  border-bottom: 0;
+}
+.report-bar-track {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e6ede4;
+}
+.report-bar-fill {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: #477655;
+}
+.report-bar-fill[data-outflow="true"] { background: #93643b; }
 .report-disclosure { margin-top: 12px; }
 .report-disclosure > button { min-height: 44px; height: auto; white-space: normal; text-align: left; }
 .report-detail { margin-top: 12px; }
