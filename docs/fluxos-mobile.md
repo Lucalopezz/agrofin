@@ -8,6 +8,13 @@ As telas abaixo descrevem o caminho mais curto para as tarefas frequentes. São 
 - Mostrar um resumo curto da semana: caixas, valor devido aos funcionários e pagamentos pendentes.
 - Deixar **vendas**, **despesas**, **insumos**, **calendário** e **relatórios** em navegação clara, sempre acessível.
 
+## Configurações da conta
+
+1. Tocar no ícone de usuário na barra superior do painel.
+2. Em **Perfil**, consultar o nome de acesso e, se necessário, editar e salvar o nome de exibição.
+3. Em **Senha**, informar a senha atual, digitar a nova e confirmá-la. Após a troca, entrar novamente com a nova senha.
+4. Em **Acesso à conta**, escolher **Sair da conta** para encerrar esta sessão ou **Desativar conta** para bloquear o acesso em todos os dispositivos. A desativação exige confirmação, mantém os registros e depende de um operador para reativação.
+
 ## Registrar caixas
 
 1. Abrir a ação direta da tela inicial.
