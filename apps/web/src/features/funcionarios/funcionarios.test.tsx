@@ -241,7 +241,8 @@ describe('Funcionários no painel', () => {
     const privateQuery = { queryKey: ['private'] }
     expect(queryClient.getQueriesData(privateQuery)).toHaveLength(1)
 
-    fireEvent.click(screen.getAllByRole('button', { name: /Sair/ })[0]!)
+    fireEvent.click(screen.getByRole('link', { name: 'Configurações da conta' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Sair da conta' }))
     await screen.findByRole('button', { name: 'Entrar' })
     expect(queryClient.getQueriesData(privateQuery)).toHaveLength(0)
 

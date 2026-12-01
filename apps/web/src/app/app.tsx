@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useSession } from '@/features/auth/session-context'
 import { AuthPage } from '@/features/auth/pages/auth-page'
+import { AccountSettingsPage } from '@/features/auth/pages/account-settings-page'
+import type { SessionEnd } from '@/features/auth/hooks/use-account-actions'
 import { DashboardLayout, type DemoPage } from '@/features/painel/components/dashboard-layout'
 import { LandingPage } from '@/features/inicio/pages/landing-page'
 import { DashboardPage } from '@/features/painel/pages/dashboard-page'
@@ -19,13 +21,20 @@ import { periodFromHash } from '@/features/relatorios/lib/period'
 
 type Route = DemoPage | 'landing' | 'login' | 'register'
 
+const loginNotices: Record<SessionEnd, string> = {
+  password: 'Senha alterada. Entre novamente com a nova senha.',
+  deactivated: 'Conta desativada. A reativação precisa ser feita por um operador.',
+  logout: '',
+  expired: 'Sua sessão terminou. Entre novamente para continuar.',
+}
+
 function readRoute(hash: string): Route {
   if (hash === '#/login') return 'login'
   if (hash === '#/cadastro') return 'register'
   const slug = hash.split('?')[0].replace(/^#\/demo\/?/, '')
   const pages: DemoPage[] = [
     'inicio', 'funcionarios', 'colheitas', 'pagamentos', 'vendas',
-    'despesas', 'insumos', 'pulverizacoes', 'calendario', 'relatorios',
+    'despesas', 'insumos', 'pulverizacoes', 'calendario', 'relatorios', 'configuracoes',
   ]
   return pages.includes(slug as DemoPage) ? slug as DemoPage : 'landing'
 }
@@ -34,8 +43,7 @@ export function App() {
   const [hash, setHash] = useState(() => window.location.hash)
   const route = readRoute(hash)
   const session = useSession()
-  const [logoutError, setLogoutError] = useState('')
-  const [leaving, setLeaving] = useState(false)
+  const [loginNotice, setLoginNotice] = useState('')
 
   useEffect(() => {
     const syncRoute = () => setHash(window.location.hash)
@@ -44,8 +52,14 @@ export function App() {
   }, [])
 
   function navigate(page: Route) {
+    if (page !== 'login') setLoginNotice('')
     const hash = page === 'landing' ? '#/' : page === 'login' ? '#/login' : page === 'register' ? '#/cadastro' : `#/demo/${page}`
     window.location.hash = hash
+  }
+
+  function returnToLogin(reason: SessionEnd) {
+    setLoginNotice(loginNotices[reason])
+    navigate('login')
   }
 
   function openReport(period: Period) {
@@ -54,18 +68,19 @@ export function App() {
   }
 
   if (route === 'landing') return <LandingPage onOpenDemo={() => navigate('inicio')} onLogin={() => navigate('login')} onRegister={() => navigate('register')} />
-  if (route === 'login' || route === 'register') return <AuthPage key={route} mode={route} onNavigate={navigate} />
+  if (route === 'login' || route === 'register') {
+    return (
+      <AuthPage
+        key={route}
+        mode={route}
+        notice={route === 'login' ? loginNotice : undefined}
+        onNavigate={navigate}
+      />
+    )
+  }
   if (session.status === 'loading') return <main className="auth-page"><p>Verificando sessão...</p></main>
   if (session.status === 'error') return <main className="auth-page"><section className="auth-card"><h1>Não foi possível verificar a sessão</h1><p>Confira a conexão e tente novamente.</p><button className="auth-submit" onClick={() => void session.refresh()}>Tentar novamente</button></section></main>
   if (session.status === 'anonymous') return <AuthPage key="login" mode="login" onNavigate={navigate} />
-
-  async function logout() {
-    if (leaving) return
-    setLeaving(true); setLogoutError('')
-    try { await session.logout(); navigate('login') }
-    catch { setLogoutError('Não foi possível confirmar a saída. Tente novamente.') }
-    finally { setLeaving(false) }
-  }
 
   const calendarDate = new URLSearchParams(hash.split('?')[1]).get('date') ?? ''
   const pageContent = {
@@ -99,7 +114,18 @@ export function App() {
         onApplyPeriod={openReport}
       />
     ),
+    configuracoes: session.user && (
+      <AccountSettingsPage
+        key={session.user.id}
+        user={session.user}
+        onSessionEnded={returnToLogin}
+      />
+    ),
   }[route]
 
-  return <DashboardLayout page={route} onNavigate={navigate} userName={session.user?.name ?? ''} onLogout={() => void logout()} logoutError={logoutError} leaving={leaving}>{pageContent}</DashboardLayout>
+  return (
+    <DashboardLayout page={route} onNavigate={navigate} userName={session.user?.name ?? ''}>
+      {pageContent}
+    </DashboardLayout>
+  )
 }
