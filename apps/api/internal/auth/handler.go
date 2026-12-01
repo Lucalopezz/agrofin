@@ -156,7 +156,12 @@ func (h *Handler) changePassword(w http.ResponseWriter, r *http.Request) {
 	if err := h.service.ChangePassword(r.Context(), principal.UserID, input.CurrentPassword, input.NewPassword); err != nil {
 		switch {
 		case errors.Is(err, ErrInvalidCredentials):
-			writeError(w, http.StatusUnauthorized, "senha atual incorreta")
+			// O mesmo status indica sessão expirada em outras respostas. O código
+			// permite que a interface mantenha a sessão quando só a senha errou.
+			writeJSON(w, http.StatusUnauthorized, errorResponse{
+				Error: "senha atual incorreta",
+				Code:  "incorrect_current_password",
+			})
 		case errors.Is(err, ErrInvalidSession):
 			clearSessionCookie(w, h.cookieSecure)
 			writeError(w, http.StatusUnauthorized, "sessão inválida; entre novamente")

@@ -40,6 +40,8 @@ O login entrega a sessão por cookie. Mantenha o armazenamento de cookies habili
 
 **Não execute a coleção inteira pelo runner.** As pastas **Manual - Trocar senha**, **Manual - Desativar conta**, **Manual - Criar tarifa**, **Manual - Registrar colheita**, **Manual - Registrar diária**, **Manual - Registrar pagamento** e **Manual - Registrar venda** contêm operações persistentes. A troca de senha revoga todas as sessões; depois dela, atualize a variável `password` com o valor de `new_password` e faça login novamente. A desativação impede novos logins e a reativação exige intervenção de operador. Para testar qualquer uma delas, entre novamente após o logout e envie somente a requisição desejada.
 
+Na troca de senha, um `401` com `code: incorrect_current_password` indica que a senha atual foi recusada e a sessão continua válida. Um `401` sem esse código indica que é preciso entrar novamente.
+
 Para conferir o isolamento, crie um funcionário na primeira conta, saia, troque as credenciais nas variáveis e crie/entre na segunda conta. A listagem de funcionários da segunda conta começa vazia; ao voltar à primeira, seu funcionário continua disponível.
 
 Para conferir a proteção da renomeação, tente usar na segunda conta o `employee_id` criado pela primeira: a resposta deve ser `404`, igual à de um ID inexistente. Um UUID malformado retorna `400`. O funcionário da primeira conta deve permanecer com o nome anterior.
