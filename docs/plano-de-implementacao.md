@@ -449,15 +449,15 @@ O filtro opcional `active` na listagem faz parte do contrato implementado: `true
 
 ## Publicação na Vercel
 
-A Vercel será usada somente para deploys de produção a partir da branch `main`. O projeto não terá ambientes nem deploys de Preview, inclusive para branches e pull requests.
+A Vercel publica somente a branch `main`. A integração com o GitHub inicia um deploy de produção a cada atualização dessa branch e associa o domínio após um build bem-sucedido. Os deploys de Preview ficam desativados para outras branches e pull requests.
 
 As mudanças são validadas localmente e no GitHub Actions antes do merge. Ao configurar a publicação, mantenha os deploys de Preview desativados.
 
 O [vercel.json](../vercel.json) configura os serviços do frontend e da API no mesmo domínio. Na Vercel, use `DATABASE_URL` para a conexão com pooling da Neon e `DATABASE_URL_DIRECT` para a conexão direta do Goose. Cadastre as duas como segredos de produção e mantenha a chave financeira de produção na Vercel. Configure `PUBLIC_ORIGIN` com o endereço HTTPS do domínio final e `SESSION_COOKIE_SECURE=true`.
 
-Para publicar a partir da `main` atualizada, gere um deploy de produção sem associar o domínio com `vercel deploy --prod --skip-domain`. Quando o esquema precisar ser criado ou atualizado, acrescente `--build-env AGROFIN_APPLY_MIGRATIONS=1`. O [build da API](../apps/api/build-vercel.sh) usa a URL direta para aplicar as migrações e conferir a versão do esquema antes da publicação. Execute um deploy com migrações por vez e preserve a compatibilidade com a API em uso até a promoção.
+Quando a publicação incluir uma alteração de esquema, pause a atribuição automática do domínio na Vercel antes do merge. A partir da `main` atualizada, execute `vercel deploy --prod --skip-domain --build-env AGROFIN_APPLY_MIGRATIONS=1`. O [build da API](../apps/api/build-vercel.sh) usa a URL direta para aplicar as migrações e conferir a versão do esquema. Execute um deploy com migrações por vez e preserve a compatibilidade com a API em uso até a promoção.
 
-Verifique a interface e `GET /api/v1/health` no endereço do deploy. Depois de promover, confira login e uma gravação com a sessão no domínio configurado em `PUBLIC_ORIGIN`.
+Verifique a interface e `GET /api/v1/health` no endereço do deploy com as migrações aplicadas. Depois de promover esse deploy, confira login e uma gravação com a sessão no domínio configurado em `PUBLIC_ORIGIN`. Reative a atribuição automática do domínio para os próximos merges.
 
 ## Verificações que importam
 
