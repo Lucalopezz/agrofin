@@ -36,7 +36,7 @@ function openPage(override?: Override) {
     if (path.startsWith('/harvest-entries?')) return json([])
     throw new Error(`Requisição inesperada: ${path}`)
   })
-  window.history.replaceState(null, '', '#/demo/colheitas')
+  window.history.replaceState(null, '', '#/painel/colheitas')
   renderWithQuery(
     <SessionProvider>
       <App />

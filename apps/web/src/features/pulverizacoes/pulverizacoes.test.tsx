@@ -61,7 +61,7 @@ function openApplications(
     }
     return response
   })
-  window.history.replaceState(null, '', '#/demo/pulverizacoes')
+  window.history.replaceState(null, '', '#/painel/pulverizacoes')
   renderWithQuery(<SessionProvider><App /></SessionProvider>)
   return products
 }
@@ -211,7 +211,7 @@ it('corrige uma quantidade no histórico e mostra o valor anterior', async () =>
     expect(options.method).toBe('PATCH')
     return correct(options)
   })
-  window.history.replaceState(null, '', '#/demo/pulverizacoes')
+  window.history.replaceState(null, '', '#/painel/pulverizacoes')
   renderWithQuery(<SessionProvider><App /></SessionProvider>)
 
   fireEvent.click(await screen.findByRole('button', { name: 'Corrigir quantidade de Óleo mineral em 21/11/2026' }))

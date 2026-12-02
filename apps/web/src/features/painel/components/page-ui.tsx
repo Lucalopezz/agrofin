@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
-import { Check, Info, Plus, type LucideIcon } from 'lucide-react'
+import { Check, Plus, type LucideIcon } from 'lucide-react'
 import { sentenceCase } from '@/features/painel/lib/sentence-case'
 
 export function PageHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: ReactNode }) {
@@ -12,10 +12,6 @@ export function MetricCard({ label, value, hint, icon: Icon, tone = 'green' }: {
 
 export function SectionCard({ title, subtitle, action, children, className = '' }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return <section className={`section-card ${className}`}><div className="section-heading"><div><h2>{sentenceCase(title)}</h2>{subtitle ? <p>{sentenceCase(subtitle)}</p> : null}</div>{action}</div>{children}</section>
-}
-
-export function DemoNotice({ children = 'Os dados e lançamentos desta tela são fictícios e usados apenas para demonstrar o fluxo.' }: { children?: ReactNode }) {
-  return <div className="demo-notice"><Info size={16} aria-hidden="true" /><span>{typeof children === 'string' ? sentenceCase(children) : children}</span></div>
 }
 
 export function Feedback({ children }: { children: ReactNode }) {

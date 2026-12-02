@@ -18,7 +18,7 @@ export function PulverizacoesPage() {
         title="Pulverização"
         description="Registre quando a aplicação foi feita e quais insumos foram usados."
         action={
-          <a className="date-filter" href="#/demo/calendario">
+          <a className="date-filter" href="#/painel/calendario">
             <CalendarDays size={16} aria-hidden="true" /> Calendário
           </a>
         }
@@ -27,7 +27,7 @@ export function PulverizacoesPage() {
         <Feedback>
           <div>
             Pulverização registrada.{' '}
-            <a className="underline" href={`#/demo/calendario?date=${savedDate}`}>Ver no calendário</a>
+            <a className="underline" href={`#/painel/calendario?date=${savedDate}`}>Ver no calendário</a>
           </div>
         </Feedback>
       )}

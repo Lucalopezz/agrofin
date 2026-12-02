@@ -34,7 +34,7 @@ function openSales(
     const target = new URL(String(url), 'http://localhost')
     return target.pathname === `${prefix}/harvest-entries` ? harvest(target) : read(target, init)
   })
-  window.history.replaceState(null, '', '#/demo/vendas')
+  window.history.replaceState(null, '', '#/painel/vendas')
   const { queryClient } = renderWithQuery(<SessionProvider><App /></SessionProvider>)
   return { fetchMock, queryClient }
 }

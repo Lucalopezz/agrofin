@@ -26,7 +26,7 @@ export function Navbar(props: NavbarProps) {
       <header className="demo-topbar">
         <div className="mobile-brand">
           <img src="/images/marca/icone-agrofin.png" alt="" width="34" height="34" />
-          <strong>agrofin</strong>
+          <strong>Agrofin</strong>
         </div>
         <div className="topbar-context">
           <span className="context-dot" /> {props.userName}
@@ -35,7 +35,7 @@ export function Navbar(props: NavbarProps) {
         </div>
         <a
           className="topbar-user"
-          href="#/demo/configuracoes"
+          href="#/painel/configuracoes"
           aria-label="Configurações da conta"
           aria-current={props.accountSelected ? 'page' : undefined}
         >
@@ -47,7 +47,7 @@ export function Navbar(props: NavbarProps) {
 
   return (
     <header className="landing-header">
-      <a className="landing-brand" href="#/" aria-label="Agrofin, início">
+      <a className="landing-brand" href="/" aria-label="Agrofin, início">
         <img
           src="/images/marca/logo-agrofin.png"
           alt="Agrofin"
@@ -55,8 +55,8 @@ export function Navbar(props: NavbarProps) {
           height="326"
         />
       </a>
-      <nav aria-label="Navegação da apresentação">
-        <a href="#recursos">Recursos</a>
+      <nav aria-label="Navegação principal">
+        <a href="#recursos">Funcionalidades</a>
         {props.status === 'loading' && <span>Verificando sessão...</span>}
         {props.status === 'error' && (
           <button onClick={props.onRetry}>Tentar novamente</button>

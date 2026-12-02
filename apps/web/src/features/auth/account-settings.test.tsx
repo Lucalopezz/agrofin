@@ -7,7 +7,7 @@ import { SessionProvider } from './session'
 const user = { id: '1', name: 'Ana', login_name: 'ana', active: true }
 
 function renderPanel(path = 'configuracoes') {
-  window.history.replaceState(null, '', `#/demo/${path}`)
+  window.history.replaceState(null, '', `#/painel/${path}`)
   renderWithQuery(<SessionProvider><App /></SessionProvider>)
 }
 

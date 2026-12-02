@@ -16,7 +16,7 @@ import { FooterCopyright } from '@/shared/components/footer-copyright'
 import { Navbar } from '@/shared/components/navbar'
 import { sentenceCase } from '@/features/painel/lib/sentence-case'
 
-export type DemoPage =
+export type PanelPage =
   | 'inicio'
   | 'colheitas'
   | 'funcionarios'
@@ -29,7 +29,7 @@ export type DemoPage =
   | 'relatorios'
   | 'configuracoes'
 
-const navigation: { id: DemoPage; label: string; icon: typeof Leaf; group: string }[] = [
+const navigation: { id: PanelPage; label: string; icon: typeof Leaf; group: string }[] = [
   { id: 'inicio', label: 'Visão geral', icon: LayoutDashboard, group: 'produção' },
   { id: 'funcionarios', label: 'Funcionários', icon: Users, group: 'produção' },
   { id: 'colheitas', label: 'Colheitas', icon: ClipboardList, group: 'produção' },
@@ -43,8 +43,8 @@ const navigation: { id: DemoPage; label: string; icon: typeof Leaf; group: strin
 ]
 
 type DashboardLayoutProps = {
-  page: DemoPage
-  onNavigate: (page: DemoPage | 'landing') => void
+  page: PanelPage
+  onNavigate: (page: PanelPage | 'landing') => void
   children: ReactNode
   userName: string
 }
@@ -114,7 +114,7 @@ export function DashboardLayout({
         </div>
         <a
           className="sidebar-profile"
-          href="#/demo/configuracoes"
+          href="#/painel/configuracoes"
           aria-label={`Configurações da conta de ${userName}`}
           aria-current={accountSelected ? 'page' : undefined}
         >

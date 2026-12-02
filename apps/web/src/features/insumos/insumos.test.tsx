@@ -13,7 +13,7 @@ function openProducts(handle: (request: RequestInit, url: string) => Response | 
     expect(String(url)).toMatch(/^\/api\/v1\/input-products(?:\/p1\/opening-stock)?$/)
     return handle(options, String(url))
   })
-  window.history.replaceState(null, '', '#/demo/insumos')
+  window.history.replaceState(null, '', '#/painel/insumos')
   renderWithQuery(<SessionProvider><App /></SessionProvider>)
 }
 
@@ -95,7 +95,7 @@ it('registra a compra fracionada e atualiza o total pago e o saldo informado pel
     })
     return post()
   })
-  window.history.replaceState(null, '', '#/demo/insumos')
+  window.history.replaceState(null, '', '#/painel/insumos')
   renderWithQuery(<SessionProvider><App /></SessionProvider>)
   fireEvent.click(await screen.findByRole('button', { name: 'Registrar compra de Adubo' }))
   fireEvent.change(screen.getByLabelText('Data da compra'), { target: { value: '2026-11-20' } })
@@ -188,7 +188,7 @@ it('envia a contagem física e exibe a diferença e o novo saldo confirmados', a
     expect(options.method).toBe('POST')
     return adjust(options)
   })
-  window.history.replaceState(null, '', '#/demo/insumos')
+  window.history.replaceState(null, '', '#/painel/insumos')
   renderWithQuery(<SessionProvider><App /></SessionProvider>)
 
   const open = await screen.findByRole('button', { name: 'Ajustar estoque de Adubo' })
