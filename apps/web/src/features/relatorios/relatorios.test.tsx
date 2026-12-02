@@ -87,7 +87,8 @@ it('mostra colunas proporcionais, percentuais de vendas e o saldo negativo do ca
   const salesChart = screen.getByLabelText('Vendas por tipo de caixa')
   expect(within(salesChart).getByText('200')).toBeVisible()
   expect(within(salesChart).getByText('75%').parentElement).toHaveTextContent('150')
-  expect(within(salesChart).getByText('<1%').parentElement).toHaveTextContent('1')
+  expect(within(salesChart).getByText('24,5%').parentElement).toHaveTextContent('49')
+  expect(within(salesChart).getByText('0,5%').parentElement).toHaveTextContent('1')
 
   const cashChart = screen.getByLabelText('Entradas e saídas do caixa')
   expect(within(cashChart).getByText('Pagamentos à equipe')).toBeVisible()

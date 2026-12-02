@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import type { ChartValue } from '../types'
 
-const percent = new Intl.NumberFormat('pt-BR', { style: 'percent' })
+const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 })
 
 type Props = {
   label: string
@@ -43,7 +43,7 @@ export function ReportDonutChart({ label, values, total, format }: Props) {
                 <dt><i className="report-chart-key" data-tone={tone} aria-hidden="true" />{label}</dt>
                 <dd>
                   <strong>{format(value)}</strong>
-                  <span>{share > 0 && share < 0.01 ? '<1%' : percent.format(share)}</span>
+                  <span>{share > 0 && share < 0.001 ? '<0,1%' : percent.format(share)}</span>
                 </dd>
               </div>
             )
