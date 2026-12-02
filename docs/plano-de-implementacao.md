@@ -453,6 +453,12 @@ A Vercel será usada somente para deploys de produção a partir da branch `main
 
 As mudanças são validadas localmente e no GitHub Actions antes do merge. Ao configurar a publicação, mantenha os deploys de Preview desativados.
 
+O [vercel.json](../vercel.json) configura os serviços do frontend e da API no mesmo domínio. Na Vercel, use `DATABASE_URL` para a conexão com pooling da Neon e `DATABASE_URL_DIRECT` para a conexão direta do Goose. Cadastre as duas como segredos de produção e mantenha a chave financeira de produção na Vercel. Configure `PUBLIC_ORIGIN` com o endereço HTTPS do domínio final e `SESSION_COOKIE_SECURE=true`.
+
+Para publicar a partir da `main` atualizada, gere um deploy de produção sem associar o domínio com `vercel deploy --prod --skip-domain`. Quando o esquema precisar ser criado ou atualizado, acrescente `--build-env AGROFIN_APPLY_MIGRATIONS=1`. O [build da API](../apps/api/build-vercel.sh) usa a URL direta para aplicar as migrações e conferir a versão do esquema antes da publicação. Execute um deploy com migrações por vez e preserve a compatibilidade com a API em uso até a promoção.
+
+Verifique a interface e `GET /api/v1/health` no endereço do deploy. Depois de promover, confira login e uma gravação com a sessão no domínio configurado em `PUBLIC_ORIGIN`.
+
 ## Verificações que importam
 
 - Testes de domínio para tarifa por vigência, caixas normais e de moagem, diárias, pagamento parcial e saldo semanal.
