@@ -3,12 +3,20 @@ import { money } from '@/features/colheita/lib/rates'
 import { SectionCard } from '@/features/painel/components/page-ui'
 import { sentenceCase } from '@/features/painel/lib/sentence-case'
 import { Button } from '@/shared/components/ui/button'
-import { saleLabels, type PeriodSummary, type SaleType } from '../types'
+import { saleLabels, saleTypes, type SaleType } from '@/features/vendas/types'
+import type { ChartValue, PeriodSummary } from '../types'
 import { ReportBarChart } from './report-bar-chart'
+import { ReportDonutChart } from './report-donut-chart'
 import {
   DailyWorkDetails, ExpenseDetails, HarvestDetails, PaymentDetails,
   ReceiptDetails, SoldDetails,
 } from './report-details'
+
+const saleTones: Record<SaleType, ChartValue['tone']> = {
+  exportacao: 'green',
+  mercado: 'gold',
+  moagem: 'purple',
+}
 
 function count(value: number) {
   return value.toLocaleString('pt-BR')
@@ -42,15 +50,16 @@ export function ReportSections({ summary }: { summary: PeriodSummary }) {
     <div className="report-sections">
       {empty && <p role="status">Nenhum lançamento neste período.</p>}
       <SectionCard title="Colheita">
-        <dl className="report-values">
+        <dl className="report-values report-section-total">
           <Total label="Caixas colhidas" value={count(harvest.total_boxes)} />
         </dl>
         <ReportBarChart
           label="Colheita por tipo de caixa"
           format={count}
+          emptyMessage="Sem caixas colhidas no período."
           values={[
-            { label: 'Caixas normais', value: harvest.normal_boxes },
-            { label: 'Caixas de moagem', value: harvest.milling_boxes },
+            { label: 'Caixas normais', value: harvest.normal_boxes, tone: 'green' },
+            { label: 'Caixas de moagem', value: harvest.milling_boxes, tone: 'purple' },
           ]}
         />
         <DetailToggle label="caixas por funcionário e lançamentos">
@@ -69,15 +78,14 @@ export function ReportSections({ summary }: { summary: PeriodSummary }) {
       </SectionCard>
 
       <SectionCard title="Vendas">
-        <dl className="report-values">
-          <Total label="Caixas vendidas" value={count(sales.total_boxes)} />
-        </dl>
-        <ReportBarChart
+        <ReportDonutChart
           label="Vendas por tipo de caixa"
           format={count}
-          values={(Object.keys(saleLabels) as SaleType[]).map((type) => ({
+          total={sales.total_boxes}
+          values={saleTypes.map((type) => ({
             label: saleLabels[type],
             value: sales.boxes_by_type[type],
+            tone: saleTones[type],
           }))}
         />
         <dl className="report-values">
@@ -95,11 +103,14 @@ export function ReportSections({ summary }: { summary: PeriodSummary }) {
         <ReportBarChart
           label="Valores devidos e pagos à equipe"
           format={money}
+          emptyMessage="Sem valores devidos ou pagos no período."
+          currency
           values={[
-            { label: 'Valor devido à equipe', value: payroll.due_amount_cents },
-            { label: 'Valor pago à equipe', value: payroll.paid_amount_cents },
+            { label: 'Devido pelo trabalho', value: payroll.due_amount_cents, tone: 'gold' },
+            { label: 'Pago no período', value: payroll.paid_amount_cents, tone: 'teal' },
           ]}
         />
+        <p className="report-note">O valor devido segue a data do trabalho. O valor pago segue a data do pagamento.</p>
         <DetailToggle label="valores devidos por funcionário">
           {payroll.by_employee.length > 0 && (
             <ul className="report-list">
@@ -122,19 +133,23 @@ export function ReportSections({ summary }: { summary: PeriodSummary }) {
         <ReportBarChart
           label="Entradas e saídas do caixa"
           format={money}
+          emptyMessage="Sem entradas ou saídas no período."
+          currency
           values={[
-            { label: 'Valor recebido', value: cash.received_amount_cents },
-            { label: 'Pagamentos à equipe', value: payroll.paid_amount_cents, outflow: true },
-            { label: 'Despesas pagas', value: cash.paid_expenses_amount_cents, outflow: true },
+            { label: 'Valor recebido', value: cash.received_amount_cents, tone: 'green' },
+            { label: 'Pagamentos à equipe', value: payroll.paid_amount_cents, tone: 'teal' },
+            { label: 'Despesas pagas', value: cash.paid_expenses_amount_cents, tone: 'gold' },
           ]}
         />
         <dl className="report-values">
           {Object.entries(cash.paid_expenses_by_category).map(([category, amount]) => (
             <Total key={category} label={sentenceCase(category)} value={money(amount)} />
           ))}
+        </dl>
+        <dl className="report-balance" data-negative={cash.balance_amount_cents < 0}>
           <Total label="Saldo de caixa do período" value={money(cash.balance_amount_cents)} />
         </dl>
-        <p>Recebimentos menos pagamentos à equipe e despesas pagas no período.</p>
+        <p className="report-note">Recebimentos menos pagamentos à equipe e despesas pagas no período.</p>
         <DetailToggle label="recebimentos"><ReceiptDetails period={summary} timeZone={timeZone} /></DetailToggle>
         <DetailToggle label="despesas pagas"><ExpenseDetails period={summary} /></DetailToggle>
         <DetailToggle label="lançamentos do saldo de caixa">

@@ -223,7 +223,7 @@ Na coleção Postman v2.1, a consulta de período está em **07.7 - Listar venda
 - Vendas seguem a data da venda. Colheitas e diárias seguem a data em que o trabalho foi realizado. Recebimentos e pagamentos à equipe usam seus instantes no fuso `America/Sao_Paulo`. Despesas seguem o dia informado no lançamento.
 - Relatórios permite abrir os lançamentos de origem e exportar os totais do mesmo intervalo em CSV. O Início mostra o resumo da semana.
 - No Início, o card **Devido à equipe** usa o resumo da folha da mesma semana para mostrar o total devido, o que já foi pago e o que falta pagar. Um pagamento feito em outra data conta para a semana à qual está vinculado. Uma semana sem lançamentos mostra os três valores zerados.
-- Os gráficos de Relatórios comparam caixas por tipo, valores devidos e pagos à equipe e entradas e saídas de caixa no período selecionado. Rótulos e valores ficam visíveis no celular sem precisar tocar nas barras.
+- Em Relatórios, gráficos de colunas com escala e origem em zero comparam caixas colhidas por tipo, valores devidos e pagos à equipe e entradas e saídas de caixa. As vendas mostram em rosca o total e a participação de cada tipo de caixa. Os números exatos e os rótulos permanecem visíveis no celular. Períodos vazios mostram zeros, sem fatias ou colunas fictícias.
 - Compras à vista de insumos entram em despesas pagas no resumo de caixa pela data do pagamento. O detalhamento de despesas gerais continua em `GET /expenses`.
 
 ## Insumos e calendário
