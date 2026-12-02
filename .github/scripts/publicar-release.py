@@ -93,18 +93,17 @@ def main():
 
     # O histórico da main fornece a ordem mesmo quando execuções entram na fila
     # fora de ordem. Um rebase pode adicionar vários commits ao mesmo PR.
-    pending = history[:history.index(previous_commit)]
-    for commit in reversed(pending):
-        pulls = api_items(f"repos/{repository}/commits/{commit}/pulls?per_page=100")
-        pull = next((
-            item for item in pulls
-            if item["merged_at"] and item["base"]["ref"] == "main"
-            and item["merge_commit_sha"] == commit
-        ), None)
+    pending = history[:history.index(previous_commit)][::-1]
+    for index, commit in enumerate(pending):
+        related = api_items(f"repos/{repository}/commits/{commit}/pulls?per_page=100")
+        merged = [item for item in related if item["merged_at"] and item["base"]["ref"] == "main"]
+        pull = next((item for item in merged if item["merge_commit_sha"] == commit), None)
         if pull is None:
-            if commit == history[0]:
-                raise RuntimeError(f"O GitHub ainda não associou {commit} a um PR da main.")
-            continue
+            # Só pule quando o GitHub confirmar o PR de um rebase cujo commit
+            # final será processado adiante. Uma associação ausente exige nova tentativa.
+            if any(item["merge_commit_sha"] in pending[index + 1:] for item in merged):
+                continue
+            raise RuntimeError(f"O GitHub ainda não associou {commit} a um PR da main.")
 
         number = pull["number"]
         commits = api_items(f"repos/{repository}/pulls/{number}/commits?per_page=100")
