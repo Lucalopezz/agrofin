@@ -2,7 +2,7 @@
 
 ## Arquitetura proposta
 
-Um monorepo com `apps/web` (React + TypeScript) e `apps/api` (Go). A interface consome `/api` no mesmo domínio. Banco relacional para lançamentos, estoque e histórico; escolher o provedor ao iniciar a implementação. O deploy desejado é um único projeto Vercel com frontend e API publicados juntos por Vercel Services, que está em beta. Validar um protótipo mínimo de build e roteamento do serviço Go antes de implementar as regras de negócio. [Fonte: Vercel Services](https://vercel.com/docs/services) e [runtime Go](https://vercel.com/docs/functions/runtimes/go).
+Um monorepo com `apps/web` (React + TypeScript) e `apps/api` (Go). A interface consome `/api/v1` no mesmo domínio. O frontend e a API são publicados juntos por Vercel Services. O PostgreSQL da Neon em São Paulo armazena lançamentos, estoque e histórico em produção. [Fonte: Vercel Services](https://vercel.com/docs/services) e [runtime Go](https://vercel.com/docs/functions/runtimes/go).
 
 ```text
 agrofin/
@@ -40,7 +40,7 @@ agrofin/
           relatorios/
         shared/               # componentes e utilidades comuns
   docs/
-  vercel.json                 # configuração após validar o protótipo
+  vercel.json                 # roteamento e build dos serviços na Vercel
 ```
 
 No Go, manter `cmd` para a entrada executável e `internal` para os pacotes do projeto. As rotas de uma funcionalidade pertencem ao pacote dessa funcionalidade, como `internal/funcionarios`; `cmd/api` compõe as rotas e inicia o servidor. `platform` recebe infraestrutura transversal apenas quando ela surgir. Os pacotes devem refletir responsabilidades reais, sem impor camadas vazias. Uma adaptação de entrada para a Vercel pode chamar a mesma aplicação HTTP usada localmente. No React, organizar por `features/<domínio>`, seguindo o padrão informado pelo usuário; código compartilhado fica em `shared` quando for realmente reutilizado.
@@ -49,7 +49,7 @@ No Go, manter `cmd` para a entrada executável e `internal` para os pacotes do p
 
 A base React em `apps/web` usa Vite, Tailwind e shadcn; o serviço `web` no Compose oferece HMR e proxy `/api` para o Go. Há uma landing page e páginas demonstrativas para os domínios de produção, financeiro, manejo e relatórios. Formulários e totais são mockados no navegador e não representam fluxos de negócio integrados nem dados persistidos; a [estrutura e convenções](../apps/web/README.md) descreve essa demonstração. As regras de negócio, a integração com a API e os demais recursos permanecem sujeitos à implementação e validação com o cliente.
 
-O PostgreSQL local, as migrações, a conexão inicial da API, o cadastro e a gestão de funcionários, a autenticação do gerente, tarifas, colheitas, diárias, pagamentos, vendas, despesas pagas, edição protegida de colheitas e resumo de saldo por período estão implementados na API. As gravações financeiras usam cifra antes da persistência e exigem sessão. O front escolhe o período (semana por padrão, com seleção de outro intervalo) e envia as datas à API para resumo e pagamento. Demais fluxos de escrita e o protótipo de deploy unificado continuam pendentes.
+O PostgreSQL local, as migrações, a conexão inicial da API, o cadastro e a gestão de funcionários, a autenticação do gerente, tarifas, colheitas, diárias, pagamentos, vendas, despesas pagas, edição protegida de colheitas e resumo de saldo por período estão implementados na API. As gravações financeiras usam cifra antes da persistência e exigem sessão. O front escolhe o período (semana por padrão, com seleção de outro intervalo) e envia as datas à API para resumo e pagamento.
 
 ### Organização interna do cadastro de funcionários
 
@@ -469,5 +469,4 @@ Verifique a interface e `GET /api/v1/health` no endereço do deploy com as migra
 ## Decisões técnicas antes do código de produção
 
 - Definir modelo de criptografia por campo, serviço de chaves separado do banco e recuperação/rotação. Indicadores financeiros devem ser calculados no servidor a partir de dados autorizados; não persistir agregados sensíveis em texto aberto. [Referência: OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html).
-- Validar o caminho de deploy de React estático e API Go em um projeto Vercel Services; a configuração final depende do protótipo e da documentação vigente, pois o recurso está em beta.
 - Definir o calendário semanal e as unidades de estoque com o cliente antes de fechar essas regras.
