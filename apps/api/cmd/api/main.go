@@ -157,9 +157,15 @@ func run() error {
 	mux := http.NewServeMux()
 	mux.Handle(apiPrefix+"/", http.StripPrefix(apiPrefix, apiMux))
 
-	log.Printf("api em http://localhost:8080%s", apiPrefix)
+	// A Vercel escolhe a porta do processo. O valor padrão atende ao proxy local e ao Compose.
+	port := strings.TrimSpace(os.Getenv("PORT"))
+	if port == "" {
+		port = "8080"
+	}
+
+	log.Printf("api em http://localhost:%s%s", port, apiPrefix)
 	server := &http.Server{
-		Addr: ":8080",
+		Addr: ":" + port,
 		// A proteção de origem fica fora do mux para cobrir toda escrita, inclusive
 		// login e logout, antes que qualquer handler execute.
 		Handler: auth.RequireSameOrigin(publicOrigin, mux),
