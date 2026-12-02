@@ -64,32 +64,44 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it('compara valores do resumo em barras e mantém visíveis os zeros e o saldo negativo', async () => {
+it('mostra colunas proporcionais, percentuais de vendas e o saldo negativo do caixa', async () => {
   openPage(`#/painel/relatorios${filters}`, (path) => {
     if (path !== `/reports/period-summary${filters}`) return
     return json({
       ...report,
-      harvest: { ...report.harvest, total_boxes: 100, normal_boxes: 80, milling_boxes: 20 },
+      harvest: { ...report.harvest, total_boxes: 75, normal_boxes: 60, milling_boxes: 15 },
+      sales: {
+        ...report.sales,
+        total_boxes: 200,
+        boxes_by_type: { exportacao: 150, mercado: 49, moagem: 1 },
+      },
     })
   })
 
   const harvestChart = await screen.findByLabelText('Colheita por tipo de caixa')
-  expect(within(harvestChart).getByText('80')).toBeVisible()
-  expect(within(harvestChart).getByText('20')).toBeVisible()
-  const harvestBars = harvestChart.querySelectorAll('.report-bar-fill')
-  expect(harvestBars[0]).toHaveStyle({ inlineSize: '100%' })
-  expect(harvestBars[1]).toHaveStyle({ inlineSize: '25%' })
+  const [normal, milling] = harvestChart.querySelectorAll('.report-column')
+  expect(normal).toHaveStyle({ blockSize: '100%' })
+  expect(milling).toHaveStyle({ blockSize: '25%' })
+  expect(within(harvestChart).getByText('15')).toBeVisible()
 
   const salesChart = screen.getByLabelText('Vendas por tipo de caixa')
-  expect(within(salesChart).getAllByText('0')).toHaveLength(3)
-  for (const bar of salesChart.querySelectorAll('.report-bar-fill')) {
-    expect(bar).toHaveStyle({ inlineSize: '0%' })
-  }
+  expect(within(salesChart).getByText('200')).toBeVisible()
+  expect(within(salesChart).getByText('75%').parentElement).toHaveTextContent('150')
+  expect(within(salesChart).getByText('<1%').parentElement).toHaveTextContent('1')
 
   const cashChart = screen.getByLabelText('Entradas e saídas do caixa')
   expect(within(cashChart).getByText('Pagamentos à equipe')).toBeVisible()
   expect(within(cashChart).getByText('R$ 60,00')).toBeVisible()
   expect(screen.getByText('-R$ 0,25')).toBeVisible()
+})
+
+it('mantém quantidades e percentuais zerados quando não há colheita ou vendas', async () => {
+  openPage(`#/painel/relatorios${filters}`)
+
+  expect(await screen.findByText('Sem caixas colhidas no período.')).toBeVisible()
+  const salesChart = screen.getByLabelText('Vendas por tipo de caixa')
+  expect(within(salesChart).getAllByText('0')).toHaveLength(4)
+  expect(within(salesChart).getAllByText('0%')).toHaveLength(3)
 })
 
 it('mantém os lançamentos de caixa em uma consulta sob demanda com o período aplicado', async () => {

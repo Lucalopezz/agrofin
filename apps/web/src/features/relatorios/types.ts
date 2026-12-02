@@ -6,6 +6,12 @@ export { saleLabels, type SaleType } from '@/features/vendas/types'
 
 type Employee = { employee_id: string; employee_name: string }
 
+export type ChartValue = {
+  label: string
+  value: number
+  tone: 'green' | 'gold' | 'purple' | 'teal'
+}
+
 export type PeriodSummary = Period & {
   time_zone: string
   harvest: {
