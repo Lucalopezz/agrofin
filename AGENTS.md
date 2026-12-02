@@ -65,6 +65,7 @@ A `main` é a base das versões de produção. Toda mudança no repositório, in
 2. Crie uma branch nova a partir de `origin/main` atualizada. Inclua o número da issue no nome, como `fix/42-corrigir-recebimento`.
 3. Publique a branch e abra um pull request para `main`. Vincule a issue com `Closes #42` quando o PR concluir o trabalho. Descreva o que mudou e o que foi validado.
 4. Antes do merge, revise o diff e confirme que os checks `frontend`, `backend` e `docker compose` passaram.
+5. Use Conventional Commits no título do PR e nos commits. Cada merge na `main` gera automaticamente uma release `X.Y.Z`. Marque mudanças incompatíveis para incrementar `X`, use `feat` para `Y` e `fix` ou manutenção para `Z`, conforme o [guia de versionamento](docs/versionamento.md). Depois do merge, confira a execução e a release publicada.
 
 ## trabalho no repositório
 
