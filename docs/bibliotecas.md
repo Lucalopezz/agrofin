@@ -7,6 +7,7 @@ As principais dependências e seus usos no projeto são:
 | React e React DOM | Interface da aplicação. |
 | TypeScript e Vite | Desenvolvimento, verificação de tipos e build do frontend. |
 | Tailwind CSS e shadcn | Estilos e componentes de interface. |
+| Zod Mini | Validação dos campos de cadastro e entrada no frontend. |
 | Oxlint | Análise estática do frontend. |
 | pgx | Conexão da API Go com PostgreSQL. |
 | goose | Execução e histórico das migrações SQL. |

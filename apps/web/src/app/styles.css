@@ -667,13 +667,17 @@ textarea.form-control { height: auto; min-height: 72px; padding-top: 10px; line-
 .auth-card h1 { font-family: var(--font-heading); line-height: 1.15; font-size: var(--type-title); margin: 20px 0 8px; }
 .auth-card p { margin: 0 0 20px; }
 .auth-card form { display: grid; gap: 14px; }
+.auth-field { display: grid; gap: 6px; }
 .auth-card label { font-size: var(--type-label); display: grid; gap: 6px; font-weight: 600; }
 .auth-card input { font-size: var(--type-body); width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #98ad99; border-radius: 8px; background: white; color: #17291a; }
+.auth-field input[aria-invalid="true"] { border-color: var(--destructive); }
+.auth-field-hint { color: #536458; }
 .auth-card input:focus-visible, .auth-card button:focus-visible { outline: 3px solid #63a86f; outline-offset: 2px; }
 .auth-submit { font-size: var(--type-label); min-height: 46px; padding: 10px 16px; border: 0; border-radius: 8px; background: #29643a; color: white; font-weight: 700; cursor: pointer; }
 .auth-submit:disabled { opacity: .6; cursor: wait; }
 .auth-link { display: block; margin-top: 16px; color: #29643a; text-decoration: underline; }
 .auth-error { color: #a32525; font-weight: 600; }
+.auth-card .auth-form-feedback { margin: 0; }
 
 .account-settings { max-width: 900px; }
 .account-settings h1 { scroll-margin-top: 112px; }
