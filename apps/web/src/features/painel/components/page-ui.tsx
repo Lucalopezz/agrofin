@@ -6,8 +6,27 @@ export function PageHeading({ eyebrow, title, description, action }: { eyebrow: 
   return <div className="page-heading"><div><p className="eyebrow">{sentenceCase(eyebrow)}</p><h1>{sentenceCase(title)}</h1><p className="page-description">{sentenceCase(description)}</p></div>{action ? <div className="heading-action">{action}</div> : null}</div>
 }
 
-export function MetricCard({ label, value, hint, icon: Icon, tone = 'green' }: { label: string; value: string; hint: string; icon: LucideIcon; tone?: 'green' | 'orange' | 'blue' | 'purple' }) {
-  return <article className="metric-card"><span className={`metric-icon tone-${tone}`}><Icon size={19} strokeWidth={1.8} aria-hidden="true" /></span><p>{sentenceCase(label)}</p><strong>{value}</strong><small>{sentenceCase(hint)}</small></article>
+type MetricCardProps = {
+  label: string
+  value?: string
+  hint: string
+  icon: LucideIcon
+  tone?: 'green' | 'orange' | 'blue' | 'purple'
+  children?: ReactNode
+}
+
+export function MetricCard({ label, value, hint, icon: Icon, tone = 'green', children }: MetricCardProps) {
+  const title = sentenceCase(label)
+
+  return (
+    <article className="metric-card" aria-label={title}>
+      <span className={`metric-icon tone-${tone}`}><Icon size={19} strokeWidth={1.8} aria-hidden="true" /></span>
+      <p>{title}</p>
+      {value !== undefined && <strong>{value}</strong>}
+      <small>{sentenceCase(hint)}</small>
+      {children}
+    </article>
+  )
 }
 
 export function SectionCard({ title, subtitle, action, children, className = '' }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode; className?: string }) {
