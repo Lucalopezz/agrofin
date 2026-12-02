@@ -25,21 +25,19 @@ describe('Barra de navegação', () => {
     expect(screen.queryByRole('button', { name: 'Entrar' })).not.toBeInTheDocument()
   })
 
-  it('identifica a conta e mantém a ação de saída no painel', () => {
-    const onLogout = vi.fn()
+  it('identifica o cliente e oferece o link das configurações pelo ícone', () => {
     render(
       <Navbar
         variant="panel"
         pageLabel="Colheitas"
         userName="Ana"
-        onLogout={onLogout}
-        leaving={false}
+        accountSelected={false}
       />,
     )
-    expect(screen.getByText('Área do cliente')).toBeInTheDocument()
+    expect(screen.queryByText('Área do cliente')).not.toBeInTheDocument()
     expect(screen.getByText('Ana')).toBeInTheDocument()
     expect(screen.getByText('Colheitas')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }))
-    expect(onLogout).toHaveBeenCalledOnce()
+    expect(screen.getByRole('link', { name: 'Configurações da conta' }))
+      .toHaveAttribute('href', '#/demo/configuracoes')
   })
 })

@@ -309,7 +309,7 @@ func TestChangePasswordHandlerMapsWrongCurrentPassword(t *testing.T) {
 	mux.ServeHTTP(response, request)
 
 	assert.Equal(t, http.StatusUnauthorized, response.Code)
-	assert.Contains(t, response.Body.String(), "senha atual incorreta")
+	assert.JSONEq(t, `{"error":"senha atual incorreta","code":"incorrect_current_password"}`, response.Body.String())
 }
 
 func TestUpdateManagerStatusDeactivatesAndClearsCookie(t *testing.T) {

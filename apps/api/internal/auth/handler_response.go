@@ -34,6 +34,7 @@ type managerStatusResponse struct {
 
 type errorResponse struct {
 	Error string `json:"error"`
+	Code  string `json:"code,omitempty"`
 }
 
 // writeError padroniza erros sem incluir detalhes internos de SQL ou criptografia.

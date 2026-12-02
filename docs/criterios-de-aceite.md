@@ -13,6 +13,14 @@ Estes exemplos tornam as histórias verificáveis. Valores são ilustrativos; n�
 - Funcionários cadastrados por um gerente não aparecem para outro; enviar `user_id` no corpo ou na query não permite escolher o dono dos registros.
 - Desativar uma conta revoga somente suas sessões; outras contas continuam funcionando.
 
+### Configurações da conta
+
+- O ícone do cliente na barra superior abre as configurações e exige sessão válida.
+- Um novo nome de exibição aparece no painel após a API confirmar a alteração. O nome de acesso aparece para consulta.
+- A confirmação divergente impede o envio da troca de senha. Uma senha atual incorreta preserva a sessão e apresenta o erro no formulário. Uma troca aceita encerra todas as sessões e volta ao login.
+- Cancelar a confirmação de desativação mantém a conta ativa. Confirmar a desativação mantém os registros, encerra as sessões e bloqueia novos logins até a reativação por um operador.
+- **Sair da conta** encerra apenas a sessão atual e volta ao login quando a API confirma a saída.
+
 ## Colheita, diárias e pagamentos
 
 ### HU-01 e HU-02 — funcionários e caixas

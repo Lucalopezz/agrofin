@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, UserRound } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 
 type PublicNavbarProps = {
@@ -15,8 +15,7 @@ type PanelNavbarProps = {
   variant: 'panel'
   pageLabel: string
   userName: string
-  onLogout: () => void
-  leaving: boolean
+  accountSelected: boolean
 }
 
 type NavbarProps = PublicNavbarProps | PanelNavbarProps
@@ -34,19 +33,14 @@ export function Navbar(props: NavbarProps) {
           <span className="context-divider">/</span>
           <span>{props.pageLabel}</span>
         </div>
-        <div className="topbar-right">
-          <span className="demo-pill">
-            <span /> Área do cliente
-          </span>
-          <button
-            className="topbar-user"
-            onClick={props.onLogout}
-            disabled={props.leaving}
-            aria-label="Sair da conta"
-          >
-            {props.userName.charAt(0).toUpperCase()}
-          </button>
-        </div>
+        <a
+          className="topbar-user"
+          href="#/demo/configuracoes"
+          aria-label="Configurações da conta"
+          aria-current={props.accountSelected ? 'page' : undefined}
+        >
+          <UserRound size={21} aria-hidden="true" />
+        </a>
       </header>
     )
   }

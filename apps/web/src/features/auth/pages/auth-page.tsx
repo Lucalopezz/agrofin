@@ -3,10 +3,11 @@ import { AuthForm } from '@/features/auth/components/auth-form'
 
 type Props = {
   mode: 'login' | 'register'
+  notice?: string
   onNavigate: (route: 'landing' | 'login' | 'register' | 'inicio') => void
 }
 
-export function AuthPage({ mode, onNavigate }: Props) {
+export function AuthPage({ mode, notice, onNavigate }: Props) {
   const [registered, setRegistered] = useState(false)
   const registering = mode === 'register'
 
@@ -27,11 +28,15 @@ export function AuthPage({ mode, onNavigate }: Props) {
               Agrofin
             </a>
             <h1>{registering ? 'Criar conta' : 'Entrar'}</h1>
-            <p>
-              {registering
-                ? 'Crie sua conta para acessar sua produção.'
-                : 'Acesse sua conta para continuar.'}
-            </p>
+            {notice ? (
+              <p role="status">{notice}</p>
+            ) : (
+              <p>
+                {registering
+                  ? 'Crie sua conta para acessar sua produção.'
+                  : 'Acesse sua conta para continuar.'}
+              </p>
+            )}
             <AuthForm
               mode={mode}
               onRegistered={() => setRegistered(true)}

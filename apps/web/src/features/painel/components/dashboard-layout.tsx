@@ -27,6 +27,7 @@ export type DemoPage =
   | 'pulverizacoes'
   | 'calendario'
   | 'relatorios'
+  | 'configuracoes'
 
 const navigation: { id: DemoPage; label: string; icon: typeof Leaf; group: string }[] = [
   { id: 'inicio', label: 'Visão geral', icon: LayoutDashboard, group: 'produção' },
@@ -46,9 +47,6 @@ type DashboardLayoutProps = {
   onNavigate: (page: DemoPage | 'landing') => void
   children: ReactNode
   userName: string
-  onLogout: () => void
-  logoutError: string
-  leaving: boolean
 }
 
 export function DashboardLayout({
@@ -56,12 +54,10 @@ export function DashboardLayout({
   onNavigate,
   children,
   userName,
-  onLogout,
-  logoutError,
-  leaving,
 }: DashboardLayoutProps) {
   const groups = [...new Set(navigation.map((item) => item.group))]
   const active = navigation.find((item) => item.id === page)
+  const accountSelected = page === 'configuracoes'
 
   return (
     <div className="demo-shell">
@@ -116,27 +112,26 @@ export function DashboardLayout({
           <strong>Feito para a rotina do campo</strong>
           <p>Registros simples para acompanhar cada etapa da produção.</p>
         </div>
-        <button className="sidebar-profile" onClick={onLogout} disabled={leaving}>
-          <span className="profile-avatar">{userName.charAt(0).toUpperCase()}</span>
+        <a
+          className="sidebar-profile"
+          href="#/demo/configuracoes"
+          aria-label={`Configurações da conta de ${userName}`}
+          aria-current={accountSelected ? 'page' : undefined}
+        >
+          <span className="profile-avatar" aria-hidden="true">{userName.charAt(0).toUpperCase()}</span>
           <span>
             <strong>{userName}</strong>
-            <small>{leaving ? 'Saindo...' : 'Sair'}</small>
+            <small>Configurações da conta</small>
           </span>
-        </button>
+        </a>
       </aside>
 
       <div className="demo-main-column">
-        {logoutError && (
-          <p className="auth-error" role="alert">
-            {logoutError}
-          </p>
-        )}
         <Navbar
           variant="panel"
-          pageLabel={active ? sentenceCase(active.label) : ''}
+          pageLabel={active ? sentenceCase(active.label) : 'Configurações'}
           userName={userName}
-          onLogout={onLogout}
-          leaving={leaving}
+          accountSelected={accountSelected}
         />
         <nav className="mobile-navigation" aria-label="Navegação das áreas">
           {navigation.map((item) => {
