@@ -86,7 +86,7 @@ export function App() {
   if (route === 'landing') {
     return (
       <LandingPage
-        onOpenDemo={() => navigate('inicio')}
+        onOpenPanel={() => navigate('inicio')}
         onLogin={() => navigate('login')}
         onRegister={() => navigate('register')}
       />
