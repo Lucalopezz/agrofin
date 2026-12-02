@@ -5,7 +5,7 @@ As telas abaixo descrevem o caminho mais curto para as tarefas frequentes. São 
 ## Início
 
 - Mostrar três ações grandes: **registrar caixas**, **registrar pagamento** e **registrar pulverização**.
-- Mostrar um resumo curto da semana: caixas, valor devido aos funcionários e pagamentos pendentes.
+- Mostrar um resumo curto da semana com caixas, saldo de caixa e os totais da equipe. No card **Devido à equipe**, mostrar o valor das caixas e diárias, quanto já foi pago e quanto falta pagar para a semana exibida.
 - Deixar **vendas**, **despesas**, **insumos**, **calendário** e **relatórios** em navegação clara, sempre acessível.
 
 ## Configurações da conta
