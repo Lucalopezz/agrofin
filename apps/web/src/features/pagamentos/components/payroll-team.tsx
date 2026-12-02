@@ -4,6 +4,7 @@ import { FormDialog } from '@/shared/components/form-dialog'
 import { Button } from '@/shared/components/ui/button'
 import { money } from '@/shared/lib/money'
 import { periodLabel, type Period } from '@/shared/lib/period'
+import { payrollTotal } from '../lib/payroll-total'
 import type { EmployeePayroll, PaymentInput, PayrollSummary } from '../types'
 import { PaymentForm } from './payment-form'
 import { PayrollDetails } from './payroll-details'
@@ -15,18 +16,6 @@ type PayrollTeamProps = {
   error: string | null
   onSave: (input: PaymentInput) => Promise<boolean>
   clearError: () => void
-}
-
-type TotalField = 'due_amount_cents' | 'paid_amount_cents' | 'remaining_amount_cents'
-
-function total(employees: EmployeePayroll[], field: TotalField) {
-  let sum = 0n
-  for (const employee of employees) {
-    const cents = employee[field]
-    if (!Number.isSafeInteger(cents)) return 'Valor fora do limite de exibição'
-    sum += BigInt(cents)
-  }
-  return money(sum)
 }
 
 export function PayrollTeam({ summary, busy, canPay, error, onSave, clearError }: PayrollTeamProps) {
@@ -49,9 +38,9 @@ export function PayrollTeam({ summary, busy, canPay, error, onSave, clearError }
       ) : (
         <>
           <dl className="payroll-totals">
-            <div><dt>Total devido</dt><dd><strong>{total(employees, 'due_amount_cents')}</strong></dd></div>
-            <div><dt>Total pago</dt><dd><strong>{total(employees, 'paid_amount_cents')}</strong></dd></div>
-            <div><dt>Total pendente</dt><dd><strong>{total(employees, 'remaining_amount_cents')}</strong></dd></div>
+            <div><dt>Total devido</dt><dd><strong>{payrollTotal(employees, 'due_amount_cents')}</strong></dd></div>
+            <div><dt>Total pago</dt><dd><strong>{payrollTotal(employees, 'paid_amount_cents')}</strong></dd></div>
+            <div><dt>Total pendente</dt><dd><strong>{payrollTotal(employees, 'remaining_amount_cents')}</strong></dd></div>
           </dl>
           <ul className="payroll-employee-list">
             {employees.map((employee) => (

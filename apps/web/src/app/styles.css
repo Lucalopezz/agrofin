@@ -211,6 +211,25 @@ textarea.form-control { height: auto; min-height: 72px; padding-top: 10px; line-
 .welcome-weather small { color: #959d91; font-size: var(--type-caption); font-weight: 400; }
 .dashboard-metrics { margin-bottom: 21px; }
 .dashboard-metrics, .report-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dashboard-metrics .metric-card > strong, .dashboard-payroll-totals dd { overflow-wrap: anywhere; }
+.dashboard-payroll-totals {
+  display: grid;
+  gap: 5px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid #e5e9e2;
+  color: #465a4b;
+  font-size: var(--type-label);
+}
+.dashboard-payroll-totals > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+.dashboard-payroll-totals dd { min-width: 0; font-weight: 650; }
+.dashboard-payroll-error, .metric-card > p[role="status"] { margin-top: 8px; }
+.dashboard-payroll-error button { max-width: 100%; margin-top: 8px; white-space: normal; }
 .quick-actions-section { margin-bottom: 19px; }
 .subsection-heading { margin-bottom: 11px; }
 .subsection-heading h2 { margin: 0; color: #304537; font-size: var(--type-section); font-weight: 650; }

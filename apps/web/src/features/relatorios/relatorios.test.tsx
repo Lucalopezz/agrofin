@@ -41,6 +41,10 @@ function openPage(hash: string, override?: (path: string) => Response | undefine
       const params = new URLSearchParams(path.split('?')[1])
       return json({ ...report, ...Object.fromEntries(params) })
     }
+    if (path.startsWith('/payroll-periods/summary?')) {
+      const params = new URLSearchParams(path.split('?')[1])
+      return json({ period: Object.fromEntries(params), employees: [] })
+    }
     if (path === `/sale-receipts${filters}`) return json([{
       id: 'recebimento-1',
       sale_id: 'venda-1',
@@ -144,6 +148,46 @@ it('leva do início ao relatório com a mesma semana', async () => {
   expect(fetchMock).toHaveBeenCalledWith(
     `/api/v1/reports/period-summary?${new URLSearchParams(week)}`, expect.anything(),
   )
+})
+
+it('mostra no início o devido, o pago e o saldo da folha da mesma semana', async () => {
+  const week = reportWeek()
+  const payrollPath = `/payroll-periods/summary?${new URLSearchParams(week)}`
+  const fetchMock = openPage('#/painel/inicio', (path) => {
+    if (path !== payrollPath) return
+    return json({
+      period: week,
+      employees: [
+        { due_amount_cents: 12550, paid_amount_cents: 7050, remaining_amount_cents: 5500 },
+        { due_amount_cents: 4000, paid_amount_cents: 4000, remaining_amount_cents: 0 },
+      ],
+    })
+  })
+  const card = within(await screen.findByRole('article', { name: 'Devido à equipe' }))
+
+  // O relatório de caixa da fixture usa outro valor pago. A folha é a fonte
+  // dos três totais do card, inclusive quando há pagamento parcial.
+  expect(await card.findByText('R$ 165,50')).toBeVisible()
+  expect(card.getByText('Já pago').parentElement).toHaveTextContent('R$ 110,50')
+  expect(card.getByText('Falta pagar').parentElement).toHaveTextContent('R$ 55,00')
+  expect(fetchMock).toHaveBeenCalledWith(`/api/v1${payrollPath}`, expect.anything())
+  expect(await screen.findByText('-R$ 0,25')).toBeVisible()
+})
+
+it('permite tentar novamente quando a folha falha e mostra zero em uma semana vazia', async () => {
+  let failed = false
+  openPage('#/painel/inicio', (path) => {
+    if (!path.startsWith('/payroll-periods/summary?') || failed) return
+    failed = true
+    return json({ error: 'Falha na leitura' }, 500)
+  })
+  const card = within(await screen.findByRole('article', { name: 'Devido à equipe' }))
+
+  expect(await card.findByRole('alert')).toHaveTextContent('Não foi possível carregar os pagamentos da equipe.')
+  expect(await screen.findByText('-R$ 0,25')).toBeVisible()
+  expect(card.queryByText('R$ 0,00')).not.toBeInTheDocument()
+  fireEvent.click(card.getByRole('button', { name: 'Tentar novamente' }))
+  expect(await card.findAllByText('R$ 0,00')).toHaveLength(3)
 })
 
 it('distingue falha da consulta de uma sessão que expirou', async () => {

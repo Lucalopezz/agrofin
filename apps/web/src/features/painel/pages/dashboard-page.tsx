@@ -5,6 +5,7 @@ import { usePeriodSummary } from '@/features/relatorios/hooks/use-period-summary
 import { periodLabel, reportWeek } from '@/features/relatorios/lib/period'
 import { Button } from '@/shared/components/ui/button'
 import type { PanelPage } from '../components/dashboard-layout'
+import { DashboardPayrollCard } from '../components/dashboard-payroll-card'
 import { MetricCard, PageHeading } from '../components/page-ui'
 
 type DashboardPageProps = {
@@ -34,16 +35,17 @@ export function DashboardPage({ userName, onNavigate, onOpenReport }: DashboardP
           <Button variant="outline" onClick={() => void query.refetch()}>Tentar novamente</Button>
         </div>
       )}
-      {summary && (
-        <div className="metric-grid dashboard-metrics">
+      <div className="metric-grid dashboard-metrics">
+        {summary && (
           <MetricCard label="Caixas colhidas" value={summary.harvest.total_boxes.toLocaleString('pt-BR')}
             hint="Normais e moagem" icon={Boxes} tone="green" />
-          <MetricCard label="Devido à equipe" value={money(summary.payroll.due_amount_cents)}
-            hint="Caixas e diárias da semana" icon={Wallet} tone="orange" />
+        )}
+        <DashboardPayrollCard period={period} />
+        {summary && (
           <MetricCard label="Saldo de caixa" value={money(summary.cash.balance_amount_cents)}
             hint="Recebimentos menos saídas pagas" icon={Wallet} tone="blue" />
-        </div>
-      )}
+        )}
+      </div>
 
       <section className="quick-actions-section" aria-labelledby="quick-actions-title">
         <div className="subsection-heading"><h2 id="quick-actions-title">Ações rápidas</h2></div>
