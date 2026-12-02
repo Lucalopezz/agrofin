@@ -38,6 +38,6 @@ describe('Barra de navegação', () => {
     expect(screen.getByText('Ana')).toBeInTheDocument()
     expect(screen.getByText('Colheitas')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Configurações da conta' }))
-      .toHaveAttribute('href', '#/demo/configuracoes')
+      .toHaveAttribute('href', '#/painel/configuracoes')
   })
 })

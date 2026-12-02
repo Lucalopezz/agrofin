@@ -4,12 +4,12 @@ import type { Period } from '@/features/colheita/types'
 import { usePeriodSummary } from '@/features/relatorios/hooks/use-period-summary'
 import { periodLabel, reportWeek } from '@/features/relatorios/lib/period'
 import { Button } from '@/shared/components/ui/button'
-import type { DemoPage } from '../components/dashboard-layout'
+import type { PanelPage } from '../components/dashboard-layout'
 import { MetricCard, PageHeading } from '../components/page-ui'
 
 type DashboardPageProps = {
   userName: string
-  onNavigate: (page: DemoPage) => void
+  onNavigate: (page: PanelPage) => void
   onOpenReport: (period: Period) => void
 }
 

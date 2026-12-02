@@ -61,7 +61,7 @@ afterEach(() => {
 })
 
 it('compara valores do resumo em barras e mantém visíveis os zeros e o saldo negativo', async () => {
-  openPage(`#/demo/relatorios${filters}`, (path) => {
+  openPage(`#/painel/relatorios${filters}`, (path) => {
     if (path !== `/reports/period-summary${filters}`) return
     return json({
       ...report,
@@ -89,7 +89,7 @@ it('compara valores do resumo em barras e mantém visíveis os zeros e o saldo n
 })
 
 it('mantém os lançamentos de caixa em uma consulta sob demanda com o período aplicado', async () => {
-  const fetchMock = openPage(`#/demo/relatorios${filters}`)
+  const fetchMock = openPage(`#/painel/relatorios${filters}`)
   expect(await screen.findByText('Sem vendas no período')).toBeVisible()
   expect(screen.getByText('-R$ 0,25')).toBeVisible()
   expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining('/sale-receipts'), expect.anything())
@@ -107,11 +107,11 @@ it('mantém os lançamentos de caixa em uma consulta sob demanda com o período 
     expect.anything(),
   ))
   expect(screen.queryByText('Venda de 19/11/2026')).not.toBeInTheDocument()
-  expect(window.location.hash).toBe('#/demo/relatorios?start_date=2026-11-23&end_date=2026-11-30')
+  expect(window.location.hash).toBe('#/painel/relatorios?start_date=2026-11-23&end_date=2026-11-30')
 })
 
 it('exporta os totais e as datas retornadas pela API', async () => {
-  openPage(`#/demo/relatorios${filters}`)
+  openPage(`#/painel/relatorios${filters}`)
   const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:resumo')
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
   fireEvent.click(await screen.findByRole('button', { name: 'Exportar CSV' }))
@@ -123,8 +123,18 @@ it('exporta os totais e as datas retornadas pela API', async () => {
   expect(raw).toContain('Saldo de caixa do período;-R$ 0,25')
 })
 
+it('atualiza o endereço antigo do relatório e preserva as datas compartilhadas', async () => {
+  const fetchMock = openPage(`#/demo/relatorios${filters}`)
+
+  expect(await screen.findByRole('heading', { name: 'Produção e caixa' })).toBeVisible()
+  expect(screen.getByLabelText('Início')).toHaveValue('2026-11-23')
+  expect(screen.getByLabelText('Fim')).toHaveValue('2026-11-29')
+  expect(window.location.hash).toBe(`#/painel/relatorios${filters}`)
+  expect(fetchMock).toHaveBeenCalledWith(`/api/v1/reports/period-summary${filters}`, expect.anything())
+})
+
 it('leva do início ao relatório com a mesma semana', async () => {
-  const fetchMock = openPage('#/demo/inicio')
+  const fetchMock = openPage('#/painel/inicio')
   expect(await screen.findByText('-R$ 0,25')).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'Ver relatório' }))
   expect(await screen.findByRole('heading', { name: 'Produção e caixa' })).toBeVisible()
@@ -138,7 +148,7 @@ it('leva do início ao relatório com a mesma semana', async () => {
 
 it('distingue falha da consulta de uma sessão que expirou', async () => {
   let expired = false
-  openPage(`#/demo/relatorios${filters}`, (path) => {
+  openPage(`#/painel/relatorios${filters}`, (path) => {
     if (path === '/auth/me' && expired) return json({ error: 'Sessão expirada' }, 401)
     if (!path.startsWith('/reports/period-summary?')) return
     if (expired) return json({ error: 'Sessão expirada' }, 401)

@@ -32,7 +32,7 @@ function openPayroll(read: (url: URL, init: RequestInit) => Response | Promise<R
     if (target.pathname === `${prefix}/auth/me`) return json({ user: { id: 'cliente', name: 'Cliente' } })
     return read(target, init)
   })
-  window.history.replaceState(null, '', '#/demo/pagamentos')
+  window.history.replaceState(null, '', '#/painel/pagamentos')
   const { queryClient } = renderWithQuery(<SessionProvider><App /></SessionProvider>)
   return { fetchMock, queryClient }
 }

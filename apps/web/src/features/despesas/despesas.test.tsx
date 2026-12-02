@@ -27,7 +27,7 @@ function openExpenses(read: (url: URL, request: RequestInit) => Response | Promi
     }
     return read(target, init)
   })
-  window.history.replaceState(null, '', '#/demo/despesas')
+  window.history.replaceState(null, '', '#/painel/despesas')
   const rendered = renderWithQuery(<SessionProvider><App /></SessionProvider>)
   return { fetchMock, queryClient: rendered.queryClient }
 }

@@ -23,6 +23,10 @@ Os arquivos ficam em `apps/web/public/images/`. O Vite os publica em `/images/`,
 
 As oito fotos são WebP de 1536 × 1024. Cada uma tem também uma versão de 768 × 512 com o sufixo `-768.webp`. As versões menores pesam aproximadamente 57–127 KiB; as maiores, 151–345 KiB. Os arquivos [favicon.ico](../public/favicon.ico) (16, 32 e 48 pixels) e [apple-touch-icon.png](../public/apple-touch-icon.png) (180 pixels) são derivados do mesmo ícone, sem representar novas imagens do conjunto.
 
+## Capturas da interface
+
+A página inicial usa as [capturas WebP](../public/images/telas/) do painel, da colheita, dos relatórios e do calendário. As imagens foram feitas no navegador local com respostas de exemplo para preencher os componentes reais. Os valores e nomes são ilustrativos. Atualize as capturas quando a interface representada mudar.
+
 ## Uso no react
 
 ```tsx

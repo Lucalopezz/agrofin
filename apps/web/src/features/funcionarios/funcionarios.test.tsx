@@ -24,7 +24,7 @@ function sessionResponse() {
 }
 
 function renderPanel() {
-  window.history.replaceState(null, '', '#/demo/funcionarios')
+  window.history.replaceState(null, '', '#/painel/funcionarios')
   return renderWithQuery(<SessionProvider><App /></SessionProvider>)
 }
 
