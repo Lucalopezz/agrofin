@@ -1,0 +1,31 @@
+name: publicar release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Cada execução retoma a partir da última release. A fila evita que dois
+# merges próximos tentem publicar a mesma versão.
+concurrency:
+  group: releases-main
+  queue: max
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  publicar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: refs/heads/main
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 .github/scripts/publicar-release.py
+        env:
+          GH_TOKEN: ${{ github.token }}
