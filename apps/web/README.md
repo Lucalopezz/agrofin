@@ -1,10 +1,10 @@
 # Frontend do agrofin
 
-Aplicação React com TypeScript, Vite, Tailwind CSS e componentes shadcn. A landing page oferece cadastro e login. O painel usa o cookie de sessão para acessar a API.
+Aplicação React com TypeScript, Vite, Tailwind CSS e componentes shadcn. A página inicial apresenta as funcionalidades disponíveis em produção com capturas da interface preenchidas com dados de exemplo. Oferece cadastro, login e acesso ao painel para quem já entrou. O painel usa o cookie de sessão para acessar a API e fica em `#/painel`.
 
 ## Fluxos do painel
 
-- Funcionários, tarifas, colheitas, pagamentos, vendas, despesas, insumos e relatórios estão integrados à API. As páginas de pulverizações e calendário são demonstrativas.
+- Funcionários, tarifas, colheitas, pagamentos, vendas, despesas, insumos, pulverizações, calendário e relatórios consultam ou registram dados da conta pela API.
 - Em **Insumos**, cadastre o produto com nome, categoria, unidade padrão e observação opcional. A lista da conta mostra o estado do estoque retornado pela API.
 - Em **Insumos**, use **Registrar compra** no produto desejado. Informe data, quantidade na unidade do cadastro e custo unitário em reais. A compra à vista exige a rota `POST /input-purchases` e a migração `00012` na API. O total confirmado aparece na tela e o pagamento entra no resumo de caixa do período.
 - Em **Pagamentos**, a tela abre na semana atual. Aplique outro período quando precisar conferir as caixas, as diárias, o devido, o pago e o saldo por funcionário.
@@ -30,7 +30,7 @@ Execute os comandos na raiz do repositório. Após alterar dependências, rode `
 - `src/app/` reúne a composição e os estilos globais.
 - `src/features/` organiza as páginas e o código por domínio.
 - `src/shared/` reúne componentes e utilidades compartilhados, incluindo os componentes shadcn.
-- `public/images/` reúne a marca e as fotos. [Catálogo de imagens](docs/imagens.md)
+- `public/images/` reúne a marca, as fotos e as capturas das telas. [Catálogo de imagens](docs/imagens.md)
 
 Mantenha requisições, tipos e componentes específicos dentro da respectiva feature. Use `shared/` para o que for compartilhado entre domínios.
 
