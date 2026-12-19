@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { FieldInput, FieldTextarea, FormActions, FormField } from '@/features/painel/components/page-ui'
+import { DateField, FieldInput, FieldTextarea, FormActions, FormField } from '@/features/painel/components/page-ui'
 import { Button } from '@/shared/components/ui/button'
 import { ApiError } from '@/shared/lib/api-client'
 import { isCivilDate, operationalDate } from '@/shared/lib/period'
@@ -51,13 +51,13 @@ export function StockAdjustmentForm({ product, onClose }: {
         <legend>Contagem física de {product.name}</legend>
         <p>Informe quanto você contou. O sistema calcula a diferença em relação ao saldo daquela data.</p>
         <div className="form-grid">
-          <FormField label="Data da contagem">
-            <FieldInput
-              type="date" value={date} required
-              aria-invalid={attempted && !validDate || undefined}
-              onChange={(event) => setDate(event.target.value)}
-            />
-          </FormField>
+          <DateField
+            label="Data da contagem"
+            value={date}
+            required
+            aria-invalid={attempted && !validDate || undefined}
+            onChange={setDate}
+          />
           <FormField label={`Quantidade contada (${product.default_unit})`}>
             <FieldInput
               inputMode="decimal" value={quantity} required autoFocus

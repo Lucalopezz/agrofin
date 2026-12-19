@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useEmployees } from '@/features/funcionarios/hooks/use-employees'
 import {
-  FieldInput, FieldSelect, FieldTextarea, FormActions, FormField,
+  DateField, FieldInput, FieldSelect, FieldTextarea, FormActions, FormField,
 } from '@/features/painel/components/page-ui'
 import { Button } from '@/shared/components/ui/button'
 import { parseCents } from '@/shared/lib/money'
@@ -60,10 +60,13 @@ export function DailyWorkForm({ period, busy, error, onSave, onCancel }: Props) 
               ))}
             </FieldSelect>
           </FormField>
-          <FormField label="Data do trabalho">
-            <FieldInput type="date" value={date} required disabled={busy}
-              onChange={(event) => setDate(event.target.value)} />
-          </FormField>
+          <DateField
+            label="Data do trabalho"
+            value={date}
+            required
+            disabled={busy}
+            onChange={setDate}
+          />
         </div>
         {attempted && !activeEmployee && <p role="alert">Selecione um funcionário ativo.</p>}
         {attempted && !isCivilDate(date) && <p role="alert">Informe uma data de trabalho válida.</p>}

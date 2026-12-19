@@ -4,7 +4,7 @@ import { App } from '@/app/app'
 import { SessionProvider } from '@/features/auth/session'
 import { reportsKey } from '@/features/relatorios/hooks/use-period-summary'
 import { renderWithQuery } from '@/render-with-query'
-import { operationalDate } from '@/shared/lib/period'
+import { displayDate, operationalDate } from '@/shared/lib/period'
 import { expenseMonth } from './lib/expense-period'
 import type { Expense } from './types'
 
@@ -62,7 +62,7 @@ it('registra, edita e exclui despesas, atualizando a lista e o relatório da con
   expect(await screen.findByText('Nenhuma despesa paga neste período.')).toBeVisible()
 
   const form = await newExpenseForm()
-  expect(form.getByLabelText('Data de pagamento')).toHaveValue(paidAt)
+  expect(form.getByLabelText('Data de pagamento')).toHaveValue(displayDate(paidAt))
   fireEvent.change(form.getByLabelText('Valor (R$)'), { target: { value: '123,45' } })
   fireEvent.click(form.getByRole('button', { name: 'Registrar despesa' }))
 

@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useEmployees } from '@/features/funcionarios/hooks/use-employees'
 import {
+  DateField,
   Feedback,
-  FieldInput,
-  FormField,
   SectionCard,
 } from '@/features/painel/components/page-ui'
 import { Button } from '@/shared/components/ui/button'
+import { isPeriod } from '@/shared/lib/period'
 import { useHarvestEntries } from '../hooks/use-harvest-entries'
 import { entryTotal } from '../lib/entries'
 import { displayDate, money } from '../lib/rates'
@@ -24,7 +24,7 @@ export function HarvestHistory({ period, onChange }: Props) {
   const staff = useEmployees()
   const names = new Map(staff.employees.map(({ id, name }) => [id, name]))
   const editingVisible = editing !== null && entries.data?.some((row) => row.id === editing)
-  const valid = period.start_date && period.end_date && period.start_date <= period.end_date
+  const valid = isPeriod(period)
 
   function changePeriod(next: Period) {
     setEditing(null)
@@ -36,20 +36,16 @@ export function HarvestHistory({ period, onChange }: Props) {
     <SectionCard title="Histórico de colheitas">
       {notice && <Feedback>{notice}</Feedback>}
       <div className="form-grid">
-        <FormField label="Início do período">
-          <FieldInput
-            type="date"
-            value={period.start_date}
-            onChange={(e) => changePeriod({ ...period, start_date: e.target.value })}
-          />
-        </FormField>
-        <FormField label="Fim do período">
-          <FieldInput
-            type="date"
-            value={period.end_date}
-            onChange={(e) => changePeriod({ ...period, end_date: e.target.value })}
-          />
-        </FormField>
+        <DateField
+          label="Início do período"
+          value={period.start_date}
+          onChange={(start_date) => changePeriod({ ...period, start_date })}
+        />
+        <DateField
+          label="Fim do período"
+          value={period.end_date}
+          onChange={(end_date) => changePeriod({ ...period, end_date })}
+        />
       </div>
       <Button
         type="button"

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import {
-  FieldInput, FieldSelect, FormActions, FormField,
+  DateField, FieldInput, FieldSelect, FormActions, FormField,
 } from '@/features/painel/components/page-ui'
 import { sentenceCase } from '@/features/painel/lib/sentence-case'
 import { Button } from '@/shared/components/ui/button'
@@ -66,18 +66,16 @@ export function ExpenseForm({ expense, busy, error, onSave, onCancel }: Props) {
     <form className="demo-form" aria-label={expense ? 'Editar despesa' : 'Nova despesa'} onSubmit={save} noValidate>
       <div className="form-grid">
         <div>
-          <FormField label="Data de pagamento">
-            <FieldInput
-              ref={dateField}
-              type="date"
-              value={date}
-              required
-              disabled={busy}
-              aria-invalid={dateError || undefined}
-              aria-describedby={dateError ? dateErrorId : undefined}
-              onChange={(event) => setDate(event.target.value)}
-            />
-          </FormField>
+          <DateField
+            ref={dateField}
+            label="Data de pagamento"
+            value={date}
+            required
+            disabled={busy}
+            aria-invalid={dateError || undefined}
+            aria-describedby={dateError ? dateErrorId : undefined}
+            onChange={setDate}
+          />
           {dateError && <p id={dateErrorId} role="alert">Informe uma data de pagamento válida.</p>}
         </div>
         <FormField label="Categoria">

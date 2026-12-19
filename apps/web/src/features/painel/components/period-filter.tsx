@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FieldInput, FormField } from './page-ui'
+import { DateField } from './page-ui'
 import { Button } from '@/shared/components/ui/button'
 import { isPeriod, type Period } from '@/shared/lib/period'
 
@@ -18,15 +18,21 @@ export function PeriodFilter({ period, onApply, disabled }: Props) {
       }
       setError(false)
       onApply(draft)
-    }}>
-      <FormField label="Início">
-        <FieldInput type="date" disabled={disabled} value={draft.start_date} required
-          onChange={(event) => setDraft({ ...draft, start_date: event.target.value })} />
-      </FormField>
-      <FormField label="Fim">
-        <FieldInput type="date" disabled={disabled} value={draft.end_date} required
-          onChange={(event) => setDraft({ ...draft, end_date: event.target.value })} />
-      </FormField>
+    }} noValidate>
+      <DateField
+        label="Início"
+        disabled={disabled}
+        value={draft.start_date}
+        required
+        onChange={(start_date) => setDraft({ ...draft, start_date })}
+      />
+      <DateField
+        label="Fim"
+        disabled={disabled}
+        value={draft.end_date}
+        required
+        onChange={(end_date) => setDraft({ ...draft, end_date })}
+      />
       <Button type="submit" disabled={disabled}>Aplicar período</Button>
       {error && <p className="period-filter-error" role="alert">Informe datas válidas com o fim no mesmo dia ou depois do início.</p>}
     </form>

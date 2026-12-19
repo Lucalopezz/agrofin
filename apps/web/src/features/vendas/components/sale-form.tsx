@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useHarvestEntries } from '@/features/colheita/hooks/use-harvest-entries'
 import {
-  FieldInput, FieldTextarea, FormActions, FormField,
+  DateField, FieldInput, FieldTextarea, FormActions, FormField,
 } from '@/features/painel/components/page-ui'
 import { Button } from '@/shared/components/ui/button'
 import { money } from '@/shared/lib/money'
@@ -77,17 +77,18 @@ export function SaleForm({ busy, error, onSave, onCancel, defaults }: Props) {
   return (
     <form className="demo-form" aria-label="Registrar venda" onSubmit={save} noValidate>
       <div className="form-grid">
-        <FormField label="Data da venda">
-          <FieldInput
-            type="date" value={date} disabled={busy} required
-            aria-invalid={attempted && !validDate || undefined}
-            onChange={(event) => {
-              setDate(event.target.value)
-              setExcluded('')
-              setBalanceType('')
-            }}
-          />
-        </FormField>
+        <DateField
+          label="Data da venda"
+          value={date}
+          disabled={busy}
+          required
+          aria-invalid={attempted && !validDate || undefined}
+          onChange={(nextDate) => {
+            setDate(nextDate)
+            setExcluded('')
+            setBalanceType('')
+          }}
+        />
         <FormField label="Barracão (opcional)">
           <FieldInput value={buyer} disabled={busy} onChange={(event) => setBuyer(event.target.value)} />
         </FormField>

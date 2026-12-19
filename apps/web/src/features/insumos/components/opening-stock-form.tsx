@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { FieldInput, FormActions, FormField } from '@/features/painel/components/page-ui'
+import { DateField, FieldInput, FormActions, FormField } from '@/features/painel/components/page-ui'
 import { Button } from '@/shared/components/ui/button'
 import { ApiError } from '@/shared/lib/api-client'
 import { isCivilDate, operationalDate } from '@/shared/lib/period'
@@ -51,16 +51,14 @@ export function OpeningStockForm({ product, onClose, initialDate, cancelLabel = 
         <p>Informe quanto havia antes das compras e pulverizações registradas.</p>
         <div className="form-grid">
           <div>
-            <FormField label="Data do saldo inicial">
-              <FieldInput
-                type="date"
-                value={date}
-                required
-                aria-invalid={dateError || undefined}
-                aria-describedby={dateError ? 'opening-date-error' : undefined}
-                onChange={(event) => setDate(event.target.value)}
-              />
-            </FormField>
+            <DateField
+              label="Data do saldo inicial"
+              value={date}
+              required
+              aria-invalid={dateError || undefined}
+              aria-describedby={dateError ? 'opening-date-error' : undefined}
+              onChange={setDate}
+            />
             {dateError && <p id="opening-date-error" role="alert">Informe uma data válida.</p>}
           </div>
           <div>
