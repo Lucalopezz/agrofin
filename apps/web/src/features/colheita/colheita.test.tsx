@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from '@/app/app'
 import { SessionProvider } from '@/features/auth/session'
 import { renderWithQuery } from '@/render-with-query'
-import { localDate } from './lib/rates'
+import { displayDate, localDate } from './lib/rates'
 import { weekOf } from './lib/entries'
 import type { HarvestEntry, Rate } from './types'
 
@@ -137,6 +137,53 @@ describe('Tarifas e colheitas', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cadastrar tarifa' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Vigência sobreposta')
     expect(screen.getByLabelText('Valor por caixa (R$)')).toHaveValue('3,50')
+  })
+
+  it('avisa que a tarifa aberta será encerrada e recarrega a lista após cadastrar', async () => {
+    let stored: Rate[] = [rate]
+    openPage((path, init) => {
+      if (path !== '/harvest-rates') return
+      if (!init.method) return json(stored)
+      const body = JSON.parse(String(init.body)) as Omit<Rate, 'id'>
+      const created: Rate = { ...body, id: 'new-rate' }
+      stored = [
+        created,
+        ...stored.map((item) =>
+          item.box_type === created.box_type &&
+          item.valid_until === null &&
+          item.valid_from < created.valid_from
+            ? { ...item, valid_until: created.valid_from }
+            : item,
+        ),
+      ]
+      return json(created, 201)
+    })
+
+    fireEvent.click(await screen.findByText('Consultar e cadastrar tarifas'))
+    const dialog = screen.getByRole('dialog', { name: 'Tarifas de colheita' })
+    const expectedNotice = `Ao salvar, a tarifa atual de R$ 5,01 deixará de valer em ${displayDate(today)}.`
+    expect(await within(dialog).findByText(expectedNotice)).toBeVisible()
+
+    // Outro tipo sem tarifa aberta ou data igual ao início atual não exibem o aviso.
+    input('Tipo de caixa', 'moagem')
+    expect(within(dialog).queryByText(/deixará de valer/)).not.toBeInTheDocument()
+    input('Tipo de caixa', 'normal')
+    input('Início da vigência', rate.valid_from)
+    expect(within(dialog).queryByText(/deixará de valer/)).not.toBeInTheDocument()
+
+    input('Início da vigência', today)
+    expect(within(dialog).getByText(expectedNotice)).toBeVisible()
+    input('Valor por caixa (R$)', '12,50')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cadastrar tarifa' }))
+
+    expect(await within(dialog).findByText('Tarifa cadastrada.')).toBeVisible()
+    expect(
+      within(dialog).getByText(`Desde 01/01/2000 · Fim exclusivo em ${displayDate(today)}`),
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(`Desde ${displayDate(today)} · Sem fim definido`),
+    ).toBeInTheDocument()
+    expect(within(dialog).queryByText(/deixará de valer/)).not.toBeInTheDocument()
   })
 
   it('envia uma vez com o ID escolhido e exibe a tarifa aplicada pelo servidor', async () => {

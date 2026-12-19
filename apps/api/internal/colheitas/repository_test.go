@@ -126,7 +126,10 @@ func TestRateRepositoryIntegration(t *testing.T) {
 			{name: "adjacente antes", period: RatePeriod{UserID: userIDs[0], BoxType: BoxTypeNormal, ValidFrom: before, ValidUntil: &start}},
 			{name: "adjacente depois", period: RatePeriod{UserID: userIDs[0], BoxType: BoxTypeNormal, ValidFrom: end, ValidUntil: &after}},
 			{name: "adjacente depois sem fim", period: RatePeriod{UserID: userIDs[0], BoxType: BoxTypeNormal, ValidFrom: end}},
-			{name: "vigência existente aberta", period: RatePeriod{UserID: userIDs[0], BoxType: BoxTypeMoagem, ValidFrom: after}, expected: true},
+			{name: "vigência aberta anterior pode ser encerrada", period: RatePeriod{UserID: userIDs[0], BoxType: BoxTypeMoagem, ValidFrom: after}},
+			{name: "vigência aberta no mesmo início bloqueia", period: RatePeriod{UserID: userIDs[0], BoxType: BoxTypeMoagem, ValidFrom: start}, expected: true},
+			{name: "vigência aberta posterior bloqueia", period: RatePeriod{UserID: userIDs[0], BoxType: BoxTypeMoagem, ValidFrom: before}, expected: true},
+			{name: "período fechado antes de vigência aberta", period: RatePeriod{UserID: userIDs[0], BoxType: BoxTypeMoagem, ValidFrom: before, ValidUntil: &start}},
 			{name: "tipo da outra conta não interfere", period: RatePeriod{UserID: userIDs[1], BoxType: BoxTypeMoagem, ValidFrom: start}},
 			{name: "outra conta com dados próprios", period: RatePeriod{UserID: userIDs[1], BoxType: BoxTypeNormal, ValidFrom: start, ValidUntil: &end}, expected: true},
 			{name: "conta sem tarifas", period: RatePeriod{UserID: userIDs[2], BoxType: BoxTypeNormal, ValidFrom: start}},
@@ -153,6 +156,65 @@ func TestRateRepositoryIntegration(t *testing.T) {
 	assert.Equal(t, "23505", databaseError.Code)
 	_, err = service.CreateRate(ctx, normal.UserID, CreateRateInput{BoxType: BoxTypeNormal, AmountCents: 600, ValidFrom: end, ValidUntil: &after})
 	require.NoError(t, err, "o fim exclusivo permite cadastrar o período adjacente")
+
+	t.Run("encerra tarifa aberta anterior atomicamente ao cadastrar nova tarifa", func(t *testing.T) {
+		later := after.AddDate(0, 0, 5)
+		// Mesmo início ou anterior à tarifa aberta não pode encerrar nem substituir.
+		_, err := service.CreateRate(ctx, open.UserID, CreateRateInput{
+			BoxType: BoxTypeMoagem, AmountCents: 250, ValidFrom: start,
+		})
+		assert.ErrorIs(t, err, ErrRateOverlap)
+		_, err = service.CreateRate(ctx, open.UserID, CreateRateInput{
+			BoxType: BoxTypeMoagem, AmountCents: 250, ValidFrom: before,
+		})
+		assert.ErrorIs(t, err, ErrRateOverlap)
+		assert.Nil(t, load(open).ValidUntil)
+
+		// Falha durante a inserção deve desfazer o fechamento da tarifa aberta.
+		failingInsert := load(open)
+		failingInsert.ValidFrom = after
+		failingInsert.ValidUntil = nil
+		err = repo.CreateRate(ctx, failingInsert)
+		require.Error(t, err)
+		assert.Nil(t, load(open).ValidUntil, "o rollback deve manter a tarifa anterior aberta")
+
+		// Novo início posterior fecha a tarifa aberta no dia de início (fim exclusivo).
+		replacement, err := service.CreateRate(ctx, open.UserID, CreateRateInput{
+			BoxType: BoxTypeMoagem, AmountCents: 350, ValidFrom: after,
+		})
+		require.NoError(t, err)
+
+		closed := open
+		closed.ValidUntil = &after
+		storedClosed := load(closed)
+		storedReplacement := load(replacement)
+		assert.Nil(t, storedReplacement.ValidUntil)
+
+		// Alterar valid_until não invalida o envelope cifrado nem as consultas por data.
+		oldCents, err := protector.Decrypt(storedClosed.UserID, storedClosed.ID, storedClosed.Amount)
+		require.NoError(t, err)
+		assert.EqualValues(t, 200, oldCents)
+
+		dayBeforeReplacement := after.AddDate(0, 0, -1)
+		beforeRate, err := repo.RateForDate(ctx, open.UserID, BoxTypeMoagem, dayBeforeReplacement)
+		require.NoError(t, err)
+		assert.Equal(t, open.ID, beforeRate.ID)
+
+		onReplacementRate, err := repo.RateForDate(ctx, open.UserID, BoxTypeMoagem, after)
+		require.NoError(t, err)
+		assert.Equal(t, replacement.ID, onReplacementRate.ID)
+
+		// Uma nova tarifa com fim definido também encerra a tarifa aberta vigente.
+		nextEnd := later.AddDate(0, 0, 10)
+		finiteReplacement, err := service.CreateRate(ctx, open.UserID, CreateRateInput{
+			BoxType: BoxTypeMoagem, AmountCents: 400, ValidFrom: later, ValidUntil: &nextEnd,
+		})
+		require.NoError(t, err)
+		closedReplacement := replacement
+		closedReplacement.ValidUntil = &later
+		load(closedReplacement)
+		load(finiteReplacement)
+	})
 
 	t.Run("banco decide disputa depois das duas consultas", func(t *testing.T) {
 		concurrentCtx, concurrentCancel := context.WithTimeout(ctx, 5*time.Second)
@@ -199,6 +261,57 @@ func TestRateRepositoryIntegration(t *testing.T) {
 		err = pool.QueryRow(ctx, "SELECT count(*) FROM harvest_rates WHERE user_id = $1", userIDs[2]).Scan(&count)
 		require.NoError(t, err)
 		assert.Equal(t, 1, count)
+	})
+
+	t.Run("disputa concorrente ao encerrar tarifa aberta aceita apenas uma", func(t *testing.T) {
+		concurrentCtx, concurrentCancel := context.WithTimeout(ctx, 5*time.Second)
+		defer concurrentCancel()
+		checked := make(chan struct{}, 2)
+		release := make(chan struct{})
+		concurrentRepo := rateRepositoryBarrier{Repository: repo, checked: checked, release: release}
+		concurrentService := NewService(concurrentRepo, protector)
+		results := make(chan error, 2)
+		// userIDs[2] já possui uma tarifa normal aberta iniciada em start.
+		for _, amount := range []int64{700, 800} {
+			go func(cents int64) {
+				_, err := concurrentService.CreateRate(concurrentCtx, userIDs[2], CreateRateInput{
+					BoxType: BoxTypeNormal, AmountCents: cents, ValidFrom: end,
+				})
+				results <- err
+			}(amount)
+		}
+		for range 2 {
+			select {
+			case <-checked:
+			case <-concurrentCtx.Done():
+				t.Fatal("as consultas concorrentes de substituição não chegaram à barreira")
+			}
+		}
+		close(release)
+		successes, conflicts := 0, 0
+		for range 2 {
+			select {
+			case err := <-results:
+				if err == nil {
+					successes++
+				} else if errors.Is(err, ErrRateOverlap) {
+					conflicts++
+				} else {
+					t.Errorf("erro inesperado na substituição concorrente: %v", err)
+				}
+			case <-concurrentCtx.Done():
+				t.Fatal("a substituição concorrente não terminou")
+			}
+		}
+		assert.Equal(t, 1, successes)
+		assert.Equal(t, 1, conflicts)
+		rates, err := service.ListRates(ctx, userIDs[2])
+		require.NoError(t, err)
+		require.Len(t, rates, 2)
+		assert.Nil(t, rates[0].ValidUntil)
+		assert.Equal(t, end, rates[0].ValidFrom)
+		require.NotNil(t, rates[1].ValidUntil)
+		assert.Equal(t, end, *rates[1].ValidUntil)
 	})
 
 	t.Run("cancelamento e prazo chegam ao driver", func(t *testing.T) {

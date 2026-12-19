@@ -23,7 +23,9 @@ func NewRepository(db postgres.Executor) *Repository {
 	return &Repository{db: db}
 }
 
-// HasRateOverlap consulta apenas o gerente, tipo e período validados pelo request.
+// HasRateOverlap consulta conflitos que impedem cadastrar a nova vigência.
+// Uma tarifa aberta iniciada antes da nova data será encerrada na transação
+// de criação, portanto não conta como sobreposição bloqueante.
 func (r *Repository) HasRateOverlap(ctx context.Context, period RatePeriod) (bool, error) {
 	const query = `
 		SELECT EXISTS (
@@ -32,6 +34,7 @@ func (r *Repository) HasRateOverlap(ctx context.Context, period RatePeriod) (boo
 			WHERE user_id = $1
 			  AND employee_id IS NULL
 			  AND box_type = $2
+			  AND NOT (valid_until IS NULL AND valid_from < $3::date)
 			  AND daterange(valid_from, valid_until, '[)')
 			      && daterange($3::date, $4::date, '[)')
 		)
@@ -65,6 +68,23 @@ func (r *Repository) CreateRate(ctx context.Context, rate ProtectedRate) error {
 	_, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, rate.UserID+":"+string(rate.BoxType))
 	if err != nil {
 		return fmt.Errorf("serializar criação de tarifa: %w", err)
+	}
+
+	// Encerra a tarifa geral aberta anterior no dia de início da nova vigência
+	// (fim exclusivo). Como o encerramento e a inserção ficam na mesma transação,
+	// qualquer erro ao inserir desfaz a alteração e evita lacuna sem tarifa vigente.
+	const closeOpenQuery = `
+		UPDATE harvest_rates
+		SET valid_until = $3::date
+		WHERE user_id = $1
+		  AND employee_id IS NULL
+		  AND box_type = $2
+		  AND valid_until IS NULL
+		  AND valid_from < $3::date
+	`
+	_, err = tx.Exec(ctx, closeOpenQuery, rate.UserID, string(rate.BoxType), rate.ValidFrom)
+	if err != nil {
+		return fmt.Errorf("encerrar tarifa aberta anterior: %w", err)
 	}
 
 	const query = `
