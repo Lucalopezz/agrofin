@@ -34,6 +34,8 @@ func TestNormalizeSale(t *testing.T) {
 		{"quantidade zero", func(i *CreateSaleInput) { i.Items[0].Quantity = 0 }, ErrInvalidSaleQuantity},
 		{"preço zero", func(i *CreateSaleInput) { i.Items[0].UnitPriceCents = 0 }, ErrInvalidSalePrice},
 		{"desconto sem motivo", func(i *CreateSaleInput) { i.Discount.Reason = " " }, ErrInvalidSaleDiscount},
+		{"caixas descontadas negativas", func(i *CreateSaleInput) { i.DiscountedBoxes = -1 }, ErrInvalidDiscountedBoxes},
+		{"motivo sem caixas descontadas", func(i *CreateSaleInput) { i.DiscountedBoxes = 0; i.DiscountedBoxesReason = "Refugo" }, ErrInvalidDiscountedBoxes},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -43,6 +45,20 @@ func TestNormalizeSale(t *testing.T) {
 			assert.ErrorIs(t, err, tc.want)
 		})
 	}
+	withBoxDiscount := exampleSale()
+	withBoxDiscount.DiscountedBoxes = 10
+	withBoxDiscount.DiscountedBoxesReason = "  Quebra no barracão  "
+	normalized, err := normalizeSale(testOwner, withBoxDiscount)
+	require.NoError(t, err)
+	assert.EqualValues(t, 10, normalized.DiscountedBoxes)
+	assert.Equal(t, "Quebra no barracão", normalized.DiscountedBoxesReason)
+
+	withoutReason := exampleSale()
+	withoutReason.DiscountedBoxes = 4
+	normalized, err = normalizeSale(testOwner, withoutReason)
+	require.NoError(t, err)
+	assert.EqualValues(t, 4, normalized.DiscountedBoxes)
+	assert.Empty(t, normalized.DiscountedBoxesReason)
 	_, err = normalizeSale("inválido", exampleSale())
 	assert.ErrorIs(t, err, ErrInvalidSaleOwner)
 }
@@ -103,4 +119,6 @@ func TestOpenSoldSaleRejectsInvalidStoredItems(t *testing.T) {
 			assert.ErrorIs(t, err, tc.want)
 		})
 	}
+	_, err := service.openSoldSale(testOwner, ProtectedSale{DiscountedBoxes: -1})
+	assert.ErrorIs(t, err, ErrInvalidDiscountedBoxes)
 }

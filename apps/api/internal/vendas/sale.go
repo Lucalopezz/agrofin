@@ -26,18 +26,20 @@ func (t SaleType) isValid() bool {
 }
 
 type Sale struct {
-	ID              string
-	UserID          string
-	SoldAt          time.Time
-	BuyerName       string
-	Notes           string
-	Items           []SaleItem
-	Discount        *SaleDiscount
-	GrossCents      int64
-	DiscountCents   int64
-	NetCents        int64
-	ReceivedCents   int64
-	ReceivableCents int64
+	ID                    string
+	UserID                string
+	SoldAt                time.Time
+	BuyerName             string
+	Notes                 string
+	DiscountedBoxes       int32
+	DiscountedBoxesReason string
+	Items                 []SaleItem
+	Discount              *SaleDiscount
+	GrossCents            int64
+	DiscountCents         int64
+	NetCents              int64
+	ReceivedCents         int64
+	ReceivableCents       int64
 }
 
 // addItem recebe um item com quantidade positiva e preço validado na entrada
@@ -84,11 +86,13 @@ type SaleDiscount struct {
 }
 
 type CreateSaleInput struct {
-	SoldAt    time.Time
-	BuyerName string
-	Notes     string
-	Items     []SaleItemInput
-	Discount  *SaleDiscountInput
+	SoldAt                time.Time
+	BuyerName             string
+	Notes                 string
+	DiscountedBoxes       int32
+	DiscountedBoxesReason string
+	Items                 []SaleItemInput
+	Discount              *SaleDiscountInput
 }
 
 type SaleItemInput struct {
@@ -133,13 +137,15 @@ type ProtectedDiscount struct {
 }
 
 type ProtectedSale struct {
-	ID        string
-	UserID    string
-	SoldAt    time.Time
-	BuyerName string
-	Notes     string
-	Items     []ProtectedSaleItem
-	Discount  *ProtectedDiscount
+	ID                    string
+	UserID                string
+	SoldAt                time.Time
+	BuyerName             string
+	Notes                 string
+	DiscountedBoxes       int32
+	DiscountedBoxesReason string
+	Items                 []ProtectedSaleItem
+	Discount              *ProtectedDiscount
 }
 
 type ProtectedReceipt struct {

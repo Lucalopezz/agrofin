@@ -38,7 +38,14 @@ func (s *Service) Create(ctx context.Context, userID string, input CreateSaleInp
 	}
 	// O request entrega os campos validados. O domínio calcula os totais
 	// e confere o desconto contra o bruto antes de preparar a persistência.
-	sale := Sale{UserID: userID, SoldAt: input.SoldAt, BuyerName: input.BuyerName, Notes: input.Notes}
+	sale := Sale{
+		UserID:                userID,
+		SoldAt:                input.SoldAt,
+		BuyerName:             input.BuyerName,
+		Notes:                 input.Notes,
+		DiscountedBoxes:       input.DiscountedBoxes,
+		DiscountedBoxesReason: input.DiscountedBoxesReason,
+	}
 	for _, item := range input.Items {
 		err := sale.addItem(SaleItem{
 			SaleType: item.SaleType, Quantity: item.Quantity, UnitPriceCents: item.UnitPriceCents,
@@ -63,14 +70,23 @@ func (s *Service) Create(ctx context.Context, userID string, input CreateSaleInp
 	if err != nil {
 		return Sale{}, err
 	}
-	protected := ProtectedSale{ID: sale.ID, UserID: sale.UserID, SoldAt: sale.SoldAt, BuyerName: sale.BuyerName, Notes: sale.Notes, Items: make([]ProtectedSaleItem, 0, len(sale.Items))}
+	protected := ProtectedSale{
+		ID:                    sale.ID,
+		UserID:                sale.UserID,
+		SoldAt:                sale.SoldAt,
+		BuyerName:             sale.BuyerName,
+		Notes:                 sale.Notes,
+		DiscountedBoxes:       sale.DiscountedBoxes,
+		DiscountedBoxesReason: sale.DiscountedBoxesReason,
+		Items:                 make([]ProtectedSaleItem, 0, len(sale.Items)),
+	}
 	for i := range sale.Items {
 		item := &sale.Items[i]
 		item.ID, err = uuid.New()
 		if err != nil {
 			return Sale{}, err
 		}
-		amount, err := s.protector.encrypt("agrofin.sale.unit-price.v1", sale.UserID, sale.ID, item.ID, []string{string(item.SaleType), saleDateAttribute(sale.SoldAt)}, item.UnitPriceCents)
+		amount, err := s.protector.encrypt(saleUnitPricePurpose, sale.UserID, sale.ID, item.ID, []string{string(item.SaleType), saleDateAttribute(sale.SoldAt)}, item.UnitPriceCents)
 		if err != nil {
 			return Sale{}, err
 		}
@@ -81,7 +97,7 @@ func (s *Service) Create(ctx context.Context, userID string, input CreateSaleInp
 		if err != nil {
 			return Sale{}, err
 		}
-		amount, err := s.protector.encrypt("agrofin.sale.discount.v1", sale.UserID, sale.ID, sale.Discount.ID, []string{saleDateAttribute(sale.SoldAt), sale.Discount.Reason}, sale.Discount.AmountCents)
+		amount, err := s.protector.encrypt(saleDiscountPurpose, sale.UserID, sale.ID, sale.Discount.ID, []string{saleDateAttribute(sale.SoldAt), sale.Discount.Reason}, sale.Discount.AmountCents)
 		if err != nil {
 			return Sale{}, err
 		}
@@ -142,7 +158,7 @@ func (s *Service) Receive(ctx context.Context, userID string, input CreateReceip
 		return Receipt{}, err
 	}
 	receipt.ReceivedAt = time.Now().UTC().Truncate(time.Microsecond)
-	amount, err := s.protector.encrypt("agrofin.sale.receipt.v1", ownerID, saleID, receipt.ID, []string{receipt.ReceivedAt.Format(time.RFC3339Nano)}, receipt.AmountCents)
+	amount, err := s.protector.encrypt(saleReceiptPurpose, ownerID, saleID, receipt.ID, []string{receipt.ReceivedAt.Format(time.RFC3339Nano)}, receipt.AmountCents)
 	if err != nil {
 		return Receipt{}, err
 	}
@@ -203,7 +219,18 @@ func (s *Service) openSale(userID string, record ProtectedSaleRecord) (Sale, err
 
 // openSoldSale compartilha o cálculo do vendido entre a listagem e os relatórios.
 func (s *Service) openSoldSale(userID string, p ProtectedSale) (Sale, error) {
-	sale := Sale{ID: p.ID, UserID: userID, SoldAt: calendarDate.Normalize(p.SoldAt), BuyerName: p.BuyerName, Notes: p.Notes}
+	if p.DiscountedBoxes < 0 {
+		return Sale{}, ErrInvalidDiscountedBoxes
+	}
+	sale := Sale{
+		ID:                    p.ID,
+		UserID:                userID,
+		SoldAt:                calendarDate.Normalize(p.SoldAt),
+		BuyerName:             p.BuyerName,
+		Notes:                 p.Notes,
+		DiscountedBoxes:       p.DiscountedBoxes,
+		DiscountedBoxesReason: p.DiscountedBoxesReason,
+	}
 	for _, item := range p.Items {
 		// A leitura do domínio entrega somente itens com classificação e
 		// quantidade válidas para o resumo e para a listagem de vendas.
@@ -215,7 +242,7 @@ func (s *Service) openSoldSale(userID string, p ProtectedSale) (Sale, error) {
 		}
 		// Tipo e data fazem parte do contexto da cifra; repetir os valores aqui
 		// detecta troca de envelope entre itens ou vendas.
-		amount, err := s.protector.decrypt("agrofin.sale.unit-price.v1", userID, p.ID, item.ID, []string{string(item.SaleType), saleDateAttribute(sale.SoldAt)}, item.UnitPrice)
+		amount, err := s.protector.decrypt(saleUnitPricePurpose, userID, p.ID, item.ID, []string{string(item.SaleType), saleDateAttribute(sale.SoldAt)}, item.UnitPrice)
 		if err != nil {
 			return Sale{}, err
 		}
@@ -229,7 +256,7 @@ func (s *Service) openSoldSale(userID string, p ProtectedSale) (Sale, error) {
 	var discount *SaleDiscount
 	if p.Discount != nil {
 		// A justificativa também faz parte do contexto autenticado da cifra.
-		amount, err := s.protector.decrypt("agrofin.sale.discount.v1", userID, p.ID, p.Discount.ID, []string{saleDateAttribute(sale.SoldAt), p.Discount.Reason}, p.Discount.Amount)
+		amount, err := s.protector.decrypt(saleDiscountPurpose, userID, p.ID, p.Discount.ID, []string{saleDateAttribute(sale.SoldAt), p.Discount.Reason}, p.Discount.Amount)
 		if err != nil {
 			return Sale{}, err
 		}
@@ -248,7 +275,7 @@ func (s *Service) openReceipt(p ProtectedReceipt) (Receipt, error) {
 	// recebimentos ou entre vendas.
 	// O PostgreSQL pode devolver o mesmo instante em outro fuso; a cifra foi
 	// criada em UTC e exige exatamente a mesma representação ao abrir.
-	amount, err := s.protector.decrypt("agrofin.sale.receipt.v1", p.UserID, p.SaleID, p.ID, []string{p.ReceivedAt.UTC().Format(time.RFC3339Nano)}, p.Amount)
+	amount, err := s.protector.decrypt(saleReceiptPurpose, p.UserID, p.SaleID, p.ID, []string{p.ReceivedAt.UTC().Format(time.RFC3339Nano)}, p.Amount)
 	if err != nil {
 		return Receipt{}, err
 	}

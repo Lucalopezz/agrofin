@@ -17,7 +17,11 @@ type salesHandlerStub struct {
 }
 
 func (s salesHandlerStub) Create(_ context.Context, _ string, in CreateSaleInput) (Sale, error) {
-	return Sale{SoldAt: in.SoldAt}, s.err
+	return Sale{
+		SoldAt:                in.SoldAt,
+		DiscountedBoxes:       in.DiscountedBoxes,
+		DiscountedBoxesReason: in.DiscountedBoxesReason,
+	}, s.err
 }
 func (s salesHandlerStub) List(context.Context, string, SalePeriod) ([]Sale, error) {
 	return nil, s.err
@@ -38,6 +42,9 @@ func TestSalesHTTP(t *testing.T) {
 		{name: "datas repetidas", method: "GET", path: "/sales?start_date=2026-11-01&start_date=2026-11-02&end_date=2026-11-30", authenticated: true, status: 400},
 		{name: "data inválida", method: "GET", path: "/sales?start_date=erro&end_date=2026-11-30", authenticated: true, status: 400},
 		{name: "criar venda", method: "POST", path: "/sales", body: `{"sold_at":"2026-11-12","items":[{"sale_type":"exportacao","quantity":1,"unit_price_cents":100}]}`, contentType: "application/json", authenticated: true, status: 201},
+		{name: "criar venda com desconto em caixas", method: "POST", path: "/sales", body: `{"sold_at":"2026-11-12","discounted_boxes":3,"discounted_boxes_reason":"Refugo","items":[{"sale_type":"exportacao","quantity":1,"unit_price_cents":100}]}`, contentType: "application/json", authenticated: true, status: 201},
+		{name: "caixas descontadas negativas", method: "POST", path: "/sales", body: `{"sold_at":"2026-11-12","discounted_boxes":-1,"items":[{"sale_type":"exportacao","quantity":1,"unit_price_cents":100}]}`, contentType: "application/json", authenticated: true, status: 400},
+		{name: "motivo sem caixas descontadas", method: "POST", path: "/sales", body: `{"sold_at":"2026-11-12","discounted_boxes_reason":"Refugo","items":[{"sale_type":"exportacao","quantity":1,"unit_price_cents":100}]}`, contentType: "application/json", authenticated: true, status: 400},
 		{name: "campo de dono rejeitado", method: "POST", path: "/sales", body: `{"sold_at":"2026-11-12","user_id":"outro"}`, contentType: "application/json", authenticated: true, status: 400},
 		{name: "tipo de mídia", method: "POST", path: "/sales", body: `{}`, authenticated: true, status: 415},
 		{name: "falha de domínio", method: "POST", path: "/sales", body: `{"sold_at":"2026-11-12"}`, contentType: "application/json", authenticated: true, err: ErrInvalidSaleItems, status: 400},
@@ -62,6 +69,10 @@ func TestSalesHTTP(t *testing.T) {
 			assert.Equal(t, tc.status, rec.Code, rec.Body.String())
 			if tc.name == "lista vazia" {
 				assert.JSONEq(t, `[]`, rec.Body.String())
+			}
+			if tc.name == "criar venda com desconto em caixas" {
+				assert.Contains(t, rec.Body.String(), `"discounted_boxes":3`)
+				assert.Contains(t, rec.Body.String(), `"discounted_boxes_reason":"Refugo"`)
 			}
 		})
 	}

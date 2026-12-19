@@ -15,16 +15,18 @@ type errorResponse struct {
 	Error string `json:"error"`
 }
 type saleResponse struct {
-	ID              string                `json:"id"`
-	SoldAt          string                `json:"sold_at"`
-	BuyerName       string                `json:"buyer_name,omitempty"`
-	Notes           string                `json:"notes,omitempty"`
-	Items           []saleItemResponse    `json:"items"`
-	GrossCents      int64                 `json:"gross_amount_cents"`
-	Discount        *saleDiscountResponse `json:"discount,omitempty"`
-	NetCents        int64                 `json:"net_amount_cents"`
-	ReceivedCents   int64                 `json:"received_amount_cents"`
-	ReceivableCents int64                 `json:"receivable_amount_cents"`
+	ID                    string                `json:"id"`
+	SoldAt                string                `json:"sold_at"`
+	BuyerName             string                `json:"buyer_name,omitempty"`
+	Notes                 string                `json:"notes,omitempty"`
+	DiscountedBoxes       int32                 `json:"discounted_boxes"`
+	DiscountedBoxesReason string                `json:"discounted_boxes_reason,omitempty"`
+	Items                 []saleItemResponse    `json:"items"`
+	GrossCents            int64                 `json:"gross_amount_cents"`
+	Discount              *saleDiscountResponse `json:"discount,omitempty"`
+	NetCents              int64                 `json:"net_amount_cents"`
+	ReceivedCents         int64                 `json:"received_amount_cents"`
+	ReceivableCents       int64                 `json:"receivable_amount_cents"`
 }
 type saleItemResponse struct {
 	SaleType        SaleType `json:"sale_type"`
@@ -45,7 +47,16 @@ type receiptResponse struct {
 
 func writeSaleResponse(w http.ResponseWriter, sale Sale, err error) {
 	switch {
-	case errors.Is(err, ErrInvalidSaleDate), errors.Is(err, ErrInvalidSaleItems), errors.Is(err, ErrInvalidSaleType), errors.Is(err, ErrDuplicateSaleType), errors.Is(err, ErrInvalidSaleQuantity), errors.Is(err, ErrInvalidSalePrice), errors.Is(err, ErrInvalidSaleDiscount), errors.Is(err, ErrDiscountExceedsGross), errors.Is(err, ErrInvalidSaleOwner):
+	case errors.Is(err, ErrInvalidSaleDate),
+		errors.Is(err, ErrInvalidSaleItems),
+		errors.Is(err, ErrInvalidSaleType),
+		errors.Is(err, ErrDuplicateSaleType),
+		errors.Is(err, ErrInvalidSaleQuantity),
+		errors.Is(err, ErrInvalidSalePrice),
+		errors.Is(err, ErrInvalidSaleDiscount),
+		errors.Is(err, ErrInvalidDiscountedBoxes),
+		errors.Is(err, ErrDiscountExceedsGross),
+		errors.Is(err, ErrInvalidSaleOwner):
 		writeJSON(w, 400, errorResponse{Error: "Confira data, classificações, quantidades, preços e desconto"})
 	case errors.Is(err, ErrSaleOverflow):
 		writeJSON(w, 400, errorResponse{Error: "O total da venda excede o limite permitido"})
@@ -107,7 +118,20 @@ func newSaleResponse(s Sale) saleResponse {
 	if s.Discount != nil {
 		discount = &saleDiscountResponse{Reason: s.Discount.Reason, AmountCents: s.Discount.AmountCents}
 	}
-	return saleResponse{ID: s.ID, SoldAt: s.SoldAt.Format(calendarDate.Layout), BuyerName: s.BuyerName, Notes: s.Notes, Items: items, GrossCents: s.GrossCents, Discount: discount, NetCents: s.NetCents, ReceivedCents: s.ReceivedCents, ReceivableCents: s.ReceivableCents}
+	return saleResponse{
+		ID:                    s.ID,
+		SoldAt:                s.SoldAt.Format(calendarDate.Layout),
+		BuyerName:             s.BuyerName,
+		Notes:                 s.Notes,
+		DiscountedBoxes:       s.DiscountedBoxes,
+		DiscountedBoxesReason: s.DiscountedBoxesReason,
+		Items:                 items,
+		GrossCents:            s.GrossCents,
+		Discount:              discount,
+		NetCents:              s.NetCents,
+		ReceivedCents:         s.ReceivedCents,
+		ReceivableCents:       s.ReceivableCents,
+	}
 }
 func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")

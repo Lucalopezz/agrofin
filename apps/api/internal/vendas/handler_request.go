@@ -14,11 +14,13 @@ import (
 )
 
 type createSaleRequest struct {
-	SoldAt    string               `json:"sold_at"`
-	BuyerName string               `json:"buyer_name"`
-	Notes     string               `json:"notes"`
-	Items     []saleItemRequest    `json:"items"`
-	Discount  *saleDiscountRequest `json:"discount"`
+	SoldAt                string               `json:"sold_at"`
+	BuyerName             string               `json:"buyer_name"`
+	Notes                 string               `json:"notes"`
+	DiscountedBoxes       int32                `json:"discounted_boxes"`
+	DiscountedBoxesReason string               `json:"discounted_boxes_reason"`
+	Items                 []saleItemRequest    `json:"items"`
+	Discount              *saleDiscountRequest `json:"discount"`
 }
 type saleItemRequest struct {
 	SaleType       SaleType `json:"sale_type"`
@@ -60,7 +62,15 @@ func decodeCreateSaleRequest(w http.ResponseWriter, r *http.Request, userID stri
 	if request.Discount != nil {
 		discount = &SaleDiscountInput{Reason: request.Discount.Reason, AmountCents: request.Discount.AmountCents}
 	}
-	input := CreateSaleInput{SoldAt: soldAt, BuyerName: request.BuyerName, Notes: request.Notes, Items: items, Discount: discount}
+	input := CreateSaleInput{
+		SoldAt:                soldAt,
+		BuyerName:             request.BuyerName,
+		Notes:                 request.Notes,
+		DiscountedBoxes:       request.DiscountedBoxes,
+		DiscountedBoxesReason: request.DiscountedBoxesReason,
+		Items:                 items,
+		Discount:              discount,
+	}
 	input, err = normalizeSale(userID, input)
 	if err != nil {
 		writeSaleResponse(w, Sale{}, err)
@@ -140,6 +150,14 @@ func normalizeSale(userID string, input CreateSaleInput) (CreateSaleInput, error
 
 	input.BuyerName = strings.TrimSpace(input.BuyerName)
 	input.Notes = strings.TrimSpace(input.Notes)
+	input.DiscountedBoxesReason = strings.TrimSpace(input.DiscountedBoxesReason)
+	if input.DiscountedBoxes < 0 {
+		return CreateSaleInput{}, ErrInvalidDiscountedBoxes
+	}
+	// Evita persistir justificativa órfã quando não houve desconto em caixas.
+	if input.DiscountedBoxes == 0 && input.DiscountedBoxesReason != "" {
+		return CreateSaleInput{}, ErrInvalidDiscountedBoxes
+	}
 	seen := make(map[SaleType]struct{}, len(input.Items))
 	for _, item := range input.Items {
 		if !item.SaleType.isValid() {

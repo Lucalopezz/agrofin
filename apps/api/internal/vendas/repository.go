@@ -22,7 +22,11 @@ func (r *Repository) CreateSale(ctx context.Context, sale ProtectedSale) error {
 		return fmt.Errorf("iniciar gravação da venda: %w", err)
 	}
 	defer rollbackSale(ctx, tx)
-	_, err = tx.Exec(ctx, `INSERT INTO sales(id,user_id,sold_at,buyer_name,notes) VALUES($1,$2,$3,NULLIF($4,''),NULLIF($5,''))`, sale.ID, sale.UserID, sale.SoldAt, sale.BuyerName, sale.Notes)
+	_, err = tx.Exec(
+		ctx,
+		`INSERT INTO sales(id,user_id,sold_at,buyer_name,notes,discounted_boxes,discounted_boxes_reason) VALUES($1,$2,$3,NULLIF($4,''),NULLIF($5,''),$6,NULLIF($7,''))`,
+		sale.ID, sale.UserID, sale.SoldAt, sale.BuyerName, sale.Notes, sale.DiscountedBoxes, sale.DiscountedBoxesReason,
+	)
 	if err != nil {
 		return fmt.Errorf("gravar venda: %w", err)
 	}
@@ -56,19 +60,25 @@ func (r *Repository) listSales(
 	ctx context.Context, userID string, start, end time.Time,
 	loadSale func(context.Context, string, string) (ProtectedSaleRecord, error),
 ) ([]ProtectedSaleRecord, error) {
-	rows, err := r.db.Query(ctx, `SELECT id::text,sold_at,COALESCE(buyer_name,''),COALESCE(notes,'') FROM sales WHERE user_id=$1 AND sold_at >= $2::date AND sold_at <= $3::date ORDER BY sold_at DESC,created_at DESC,id DESC`, userID, start, end)
+	rows, err := r.db.Query(
+		ctx,
+		`SELECT id::text,sold_at,COALESCE(buyer_name,''),COALESCE(notes,''),discounted_boxes,COALESCE(discounted_boxes_reason,'') FROM sales WHERE user_id=$1 AND sold_at >= $2::date AND sold_at <= $3::date ORDER BY sold_at DESC,created_at DESC,id DESC`,
+		userID, start, end,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("listar vendas: %w", err)
 	}
 	type header struct {
-		id           string
-		sold         time.Time
-		buyer, notes string
+		id                    string
+		sold                  time.Time
+		buyer, notes          string
+		discountedBoxes       int32
+		discountedBoxesReason string
 	}
 	headers := make([]header, 0)
 	for rows.Next() {
 		var h header
-		if err := rows.Scan(&h.id, &h.sold, &h.buyer, &h.notes); err != nil {
+		if err := rows.Scan(&h.id, &h.sold, &h.buyer, &h.notes, &h.discountedBoxes, &h.discountedBoxesReason); err != nil {
 			rows.Close()
 			return nil, fmt.Errorf("ler venda: %w", err)
 		}
@@ -88,6 +98,8 @@ func (r *Repository) listSales(
 		record.Sale.SoldAt = calendarDate.Normalize(h.sold)
 		record.Sale.BuyerName = h.buyer
 		record.Sale.Notes = h.notes
+		record.Sale.DiscountedBoxes = h.discountedBoxes
+		record.Sale.DiscountedBoxesReason = h.discountedBoxesReason
 		result = append(result, record)
 	}
 	return result, nil
@@ -105,7 +117,11 @@ func (r *Repository) GetSale(ctx context.Context, userID, saleID string) (Protec
 func (r *Repository) getSoldSale(ctx context.Context, userID, saleID string) (ProtectedSaleRecord, error) {
 	var record ProtectedSaleRecord
 	var sold time.Time
-	err := r.db.QueryRow(ctx, `SELECT sold_at,COALESCE(buyer_name,''),COALESCE(notes,'') FROM sales WHERE user_id=$1 AND id=$2`, userID, saleID).Scan(&sold, &record.Sale.BuyerName, &record.Sale.Notes)
+	err := r.db.QueryRow(
+		ctx,
+		`SELECT sold_at,COALESCE(buyer_name,''),COALESCE(notes,''),discounted_boxes,COALESCE(discounted_boxes_reason,'') FROM sales WHERE user_id=$1 AND id=$2`,
+		userID, saleID,
+	).Scan(&sold, &record.Sale.BuyerName, &record.Sale.Notes, &record.Sale.DiscountedBoxes, &record.Sale.DiscountedBoxesReason)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ProtectedSaleRecord{}, ErrSaleNotFound
 	}

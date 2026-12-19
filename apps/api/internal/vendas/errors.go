@@ -12,6 +12,7 @@ var (
 	ErrInvalidSaleQuantity        = errors.New("vendas: quantidade inválida")
 	ErrInvalidSalePrice           = errors.New("vendas: preço unitário inválido")
 	ErrInvalidSaleDiscount        = errors.New("vendas: desconto ou motivo inválido")
+	ErrInvalidDiscountedBoxes     = errors.New("vendas: desconto em caixas inválido")
 	ErrDiscountExceedsGross       = errors.New("vendas: desconto excede o valor bruto")
 	ErrSaleOverflow               = errors.New("vendas: total excede int64")
 	ErrInvalidSaleID              = errors.New("vendas: identificador da venda inválido")
