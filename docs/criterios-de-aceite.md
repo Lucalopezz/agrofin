@@ -142,7 +142,7 @@ Estes critérios estão cobertos por integração com banco migrado, serviço e 
 
 - O ID é gerado no PostgreSQL antes da cifra, sem criar linha parcial. A gravação usa o mesmo ID e persiste somente envelope e metadados, com `employee_id` nulo.
 - O envelope lido do banco é recuperável com a chave histórica correspondente e o mesmo gerente/registro; chave incorreta ou gerente trocado falham.
-- A sobreposição considera somente conta, tipo e escopo geral. Períodos adjacentes são permitidos e uma vigência sem fim bloqueia intervalos posteriores sobrepostos do mesmo escopo.
+- A sobreposição considera somente conta, tipo e escopo geral. Períodos adjacentes são permitidos; uma vigência sem fim iniciada antes da nova data é encerrada automaticamente na mesma transação (`valid_until = nova.valid_from`), enquanto sobreposições com início igual/anterior ou com tarifas fechadas continuam bloqueadas com `ErrRateOverlap`.
 - Duas criações que passaram pela consulta de sobreposição disputam a restrição real: somente uma persiste e a outra recebe `ErrRateOverlap`.
 - Outros erros de integridade, como ID duplicado, não são traduzidos como sobreposição. Cancelamento e prazo esgotado continuam identificáveis nos métodos do repositório.
 
