@@ -162,7 +162,7 @@ it('mantém os campos do saldo inicial após falha e envia uma única alteraçã
 
   resolve(json({ error: 'O saldo inicial já foi definido' }, 409))
   expect(await screen.findByRole('alert')).toHaveTextContent('O saldo inicial já foi definido')
-  expect(date).toHaveValue('2026-11-01')
+  expect(date).toHaveValue('01/11/2026')
   expect(quantity).toHaveValue('1,25')
   expect(patch).toHaveBeenCalledTimes(1)
   fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))

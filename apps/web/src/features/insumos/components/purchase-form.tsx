@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import {
-  FieldInput, FieldTextarea, FormActions, FormField,
+  DateField, FieldInput, FieldTextarea, FormActions, FormField,
 } from '@/features/painel/components/page-ui'
 import { Button } from '@/shared/components/ui/button'
 import { ApiError } from '@/shared/lib/api-client'
@@ -57,9 +57,7 @@ export function PurchaseForm({ product, onClose }: Props) {
       <fieldset className="demo-form min-w-0" disabled={write.isPending}>
         <legend>Compra à vista de {product.name}</legend>
         <div className="form-grid">
-          <FormField label="Data da compra">
-            <FieldInput type="date" value={date} required onChange={e => setDate(e.target.value)} />
-          </FormField>
+          <DateField label="Data da compra" value={date} required onChange={setDate} />
           <FormField label={`Quantidade (${product.default_unit})`}>
             <FieldInput inputMode="decimal" autoFocus required value={quantity} onChange={e => setQuantity(e.target.value)} />
           </FormField>

@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { App } from '@/app/app'
 import { SessionProvider } from '@/features/auth/session'
 import { renderWithQuery } from '@/render-with-query'
+import { displayDate } from '@/shared/lib/period'
 import { reportWeek } from './lib/period'
 import type { PeriodSummary } from './types'
 
@@ -144,8 +145,8 @@ it('atualiza o endereço antigo do relatório e preserva as datas compartilhadas
   const fetchMock = openPage(`#/demo/relatorios${filters}`)
 
   expect(await screen.findByRole('heading', { name: 'Produção e caixa' })).toBeVisible()
-  expect(screen.getByLabelText('Início')).toHaveValue('2026-11-23')
-  expect(screen.getByLabelText('Fim')).toHaveValue('2026-11-29')
+  expect(screen.getByLabelText('Início')).toHaveValue('23/11/2026')
+  expect(screen.getByLabelText('Fim')).toHaveValue('29/11/2026')
   expect(window.location.hash).toBe(`#/painel/relatorios${filters}`)
   expect(fetchMock).toHaveBeenCalledWith(`/api/v1/reports/period-summary${filters}`, expect.anything())
 })
@@ -156,8 +157,8 @@ it('leva do início ao relatório com a mesma semana', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Ver relatório' }))
   expect(await screen.findByRole('heading', { name: 'Produção e caixa' })).toBeVisible()
   const week = reportWeek()
-  expect(screen.getByLabelText('Início')).toHaveValue(week.start_date)
-  expect(screen.getByLabelText('Fim')).toHaveValue(week.end_date)
+  expect(screen.getByLabelText('Início')).toHaveValue(displayDate(week.start_date))
+  expect(screen.getByLabelText('Fim')).toHaveValue(displayDate(week.end_date))
   expect(fetchMock).toHaveBeenCalledWith(
     `/api/v1/reports/period-summary?${new URLSearchParams(week)}`, expect.anything(),
   )

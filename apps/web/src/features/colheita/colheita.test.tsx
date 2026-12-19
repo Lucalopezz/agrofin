@@ -217,7 +217,7 @@ describe('Tarifas e colheitas', () => {
     confirm(json(stored[0], 201))
     expect(await screen.findByText('Colheita registrada. Valor devido: R$ 10,00.')).toBeVisible()
     expect(screen.getByText('Total devido: R$ 10,00')).toBeVisible()
-    expect(screen.getByLabelText('Data da colheita')).toHaveValue(today)
+    expect(screen.getByLabelText('Data da colheita')).toHaveValue(displayDate(today))
     expect(screen.getByLabelText(/Caixas normais/)).toHaveValue(null)
   })
 

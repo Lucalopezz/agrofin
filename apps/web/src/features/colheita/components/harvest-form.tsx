@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useEmployees } from '@/features/funcionarios/hooks/use-employees'
 import {
+  DateField,
   Feedback,
-  FieldInput,
   FieldSelect,
   FormField,
   SectionCard,
@@ -72,14 +72,12 @@ export function HarvestForm({ onOpenEmployees, onSaved }: Props) {
     <SectionCard title="Dados da colheita">
       <form className="demo-form" onSubmit={submit}>
         <fieldset className="demo-form min-w-0" disabled={create.isPending}>
-          <FormField label="Data da colheita">
-            <FieldInput
-              type="date"
-              required
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
-          </FormField>
+          <DateField
+            label="Data da colheita"
+            required
+            value={date}
+            onChange={setDate}
+          />
           <section className="harvest-rate-guide" aria-labelledby="harvest-rate-title">
             <div className="harvest-rate-heading">
               <h3 id="harvest-rate-title">Valor por caixa</h3>

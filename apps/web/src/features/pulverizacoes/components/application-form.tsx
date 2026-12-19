@@ -5,7 +5,7 @@ import { moonLabels, moonOnDay } from '@/features/calendario/lib/moon-phases'
 import { useProducts } from '@/features/insumos/hooks/use-products'
 import type { Product } from '@/features/insumos/types'
 import {
-  FieldInput, FieldTextarea, FormActions, FormField,
+  DateField, FieldInput, FieldTextarea, FormActions, FormField,
 } from '@/features/painel/components/page-ui'
 import { Button } from '@/shared/components/ui/button'
 import { ApiError } from '@/shared/lib/api-client'
@@ -34,8 +34,8 @@ export function ApplicationForm({ onSaved }: { onSaved: (date: string) => void }
   const lock = useRef(false)
   const products = useProducts()
   const write = useCreateApplication()
-  const moonCalendar = useMoonCalendar(date.slice(0, 7))
-  const moon = moonOnDay(date, moonCalendar.transitions)
+  const moonCalendar = useMoonCalendar(isCivilDate(date) ? date.slice(0, 7) : '')
+  const moon = isCivilDate(date) ? moonOnDay(date, moonCalendar.transitions) : undefined
 
   function toggleProduct(id: string) {
     setAmounts((current) => {
@@ -86,14 +86,12 @@ export function ApplicationForm({ onSaved }: { onSaved: (date: string) => void }
     <>
       <form aria-label="Nova aplicação" onSubmit={submit} noValidate>
         <fieldset className="demo-form min-w-0" disabled={write.isPending}>
-          <FormField label="Data da aplicação">
-            <FieldInput
-              type="date"
-              required
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-            />
-          </FormField>
+          <DateField
+            label="Data da aplicação"
+            required
+            value={date}
+            onChange={setDate}
+          />
           {attempted && !isCivilDate(date) && <p role="alert">Informe uma data válida.</p>}
           {moon && <small>Fase da Lua: {moonLabels[moon.phase]}</small>}
           <div className="form-divider"><span>Insumos</span></div>
