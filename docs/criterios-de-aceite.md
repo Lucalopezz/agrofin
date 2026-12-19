@@ -189,8 +189,8 @@ O registro de pagamentos e o saldo por intervalo explícito estão implementados
 
 ### HU-06 e HU-07 — acerto com o barracão
 
-- `POST /sales` exige sessão e recebe `sold_at` no formato `AAAA-MM-DD`, linhas com `sale_type` (`exportacao`, `mercado` ou `moagem`), `quantity` e `unit_price_cents`; `discount` é opcional e contém `reason` e `amount_cents`. A resposta `201` informa os totais calculados pela API.
-- `GET /sales?start_date=AAAA-MM-DD&end_date=AAAA-MM-DD` exige as duas datas inclusivas e retorna `200` com `[]` quando não há vendas. Linhas e desconto aparecem no detalhe; os recebimentos aparecem agregados nos totais recebido e a receber, sempre restritos ao cliente autenticado.
+- `POST /sales` exige sessão e recebe `sold_at` no formato `AAAA-MM-DD`, linhas com `sale_type` (`exportacao`, `mercado` ou `moagem`), `quantity` e `unit_price_cents`; `discounted_boxes` (inteiro ≥ 0) e `discounted_boxes_reason` são opcionais (motivo exige `discounted_boxes > 0`), e `discount` em dinheiro é opcional com `reason` e `amount_cents`. A resposta `201` informa os totais calculados pela API apenas sobre os itens vendidos.
+- `GET /sales?start_date=AAAA-MM-DD&end_date=AAAA-MM-DD` exige as duas datas inclusivas e retorna `200` com `[]` quando não há vendas. Linhas, desconto em caixas e desconto em dinheiro aparecem no detalhe; os recebimentos aparecem agregados nos totais recebido e a receber, sempre restritos ao cliente autenticado.
 - `POST /sales/{id}/receipts` exige sessão e `amount_cents` positivo. Cada gravação aceita retorna `201`; valor acima do saldo retorna `409`. A futura interface deve impedir novos cliques enquanto o envio estiver em andamento.
 - Dadas 10 caixas de exportação a R$ 40,00 e 5 de mercado a R$ 30,00, o valor bruto é R$ 550,00.
 - Com desconto de R$ 20,00, o valor líquido vendido é R$ 530,00; o motivo do desconto aparece no detalhe.
