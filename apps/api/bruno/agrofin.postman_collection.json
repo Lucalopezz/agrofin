@@ -696,7 +696,7 @@
         {
           "name": "Registrar venda ao barracão",
           "request": {
-            "description": "Exige sessão, Origin e X-Agrofin-Request. Os preços e descontos são cifrados. O corpo aceita linhas de exportacao, mercado e moagem; o desconto é opcional e não pode exceder o bruto. Copie o ID da resposta para sale_id.",
+            "description": "Exige sessão, Origin e X-Agrofin-Request. Os preços e descontos em dinheiro são cifrados. O corpo aceita linhas de exportacao, mercado e moagem, desconto opcional em caixas (discounted_boxes e discounted_boxes_reason) e desconto opcional em dinheiro que não pode exceder o bruto. Copie o ID da resposta para sale_id.",
             "method": "POST",
             "url": "{{base_url}}/sales",
             "header": [
@@ -715,7 +715,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"sold_at\":\"2026-11-12\",\"buyer_name\":\"Barracão\",\"items\":[{\"sale_type\":\"exportacao\",\"quantity\":10,\"unit_price_cents\":4000},{\"sale_type\":\"mercado\",\"quantity\":5,\"unit_price_cents\":3000}],\"discount\":{\"reason\":\"Desconto informado pelo barracão\",\"amount_cents\":2000}}",
+              "raw": "{\"sold_at\":\"2026-11-12\",\"buyer_name\":\"Barracão\",\"discounted_boxes\":2,\"discounted_boxes_reason\":\"Quebra na classificação\",\"items\":[{\"sale_type\":\"exportacao\",\"quantity\":10,\"unit_price_cents\":4000},{\"sale_type\":\"mercado\",\"quantity\":5,\"unit_price_cents\":3000}],\"discount\":{\"reason\":\"Desconto informado pelo barracão\",\"amount_cents\":2000}}",
               "options": {
                 "raw": {
                   "language": "json"

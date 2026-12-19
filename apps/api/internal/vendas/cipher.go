@@ -9,7 +9,13 @@ import (
 	calendarDate "github.com/lucalopezz/agrofin/apps/api/internal/platform/date"
 )
 
-const saleMoneyPurpose = "agrofin.sale.money.v1"
+// Propósitos fixos de separação de domínio no AAD. Não alterar valores já
+// usados em produção, pois os envelopes gravados exigem a mesma string na leitura.
+const (
+	saleUnitPricePurpose = "agrofin.sale.unit-price.v1"
+	saleDiscountPurpose  = "agrofin.sale.discount.v1"
+	saleReceiptPurpose   = "agrofin.sale.receipt.v1"
+)
 
 type salePurpose struct{}
 

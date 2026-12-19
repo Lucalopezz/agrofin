@@ -1,9 +1,28 @@
 import { validQuantity } from '@/features/colheita/lib/entries'
+import type { HarvestEntry } from '@/features/colheita/types'
 import { parseCents } from '@/shared/lib/money'
 import { saleLabels, saleTypes, type SaleDiscount, type SaleItemInput, type SaleType } from '../types'
 
 type LineDraft = { quantity: string; price: string }
 export type SaleLines = Record<typeof saleTypes[number], LineDraft>
+
+export type HarvestBoxSummary = {
+  normal: number
+  moagem: number
+  total: number
+}
+
+export function summarizeHarvestBoxes(entries: HarvestEntry[]): HarvestBoxSummary {
+  let normal = 0
+  let moagem = 0
+  for (const entry of entries) {
+    for (const item of entry.items) {
+      if (item.box_type === 'normal') normal += item.quantity
+      else if (item.box_type === 'moagem') moagem += item.quantity
+    }
+  }
+  return { normal, moagem, total: normal + moagem }
+}
 
 export function emptySaleLines(): SaleLines {
   return {

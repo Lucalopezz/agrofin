@@ -55,8 +55,14 @@ func TestSalesRepositoryIntegration(t *testing.T) {
 	service := NewService(NewRepository(pool), cipher)
 	saleInput := exampleSale()
 	saleInput.Discount.Reason = "Desconto"
+	saleInput.DiscountedBoxes = 3
+	saleInput.DiscountedBoxesReason = "Quebra na classificação"
 	sale, err := service.Create(ctx, users[0], saleInput)
 	require.NoError(t, err)
+	// Caixas descontadas são persistidas sem alterar o bruto nem o líquido das vendidas.
+	assert.EqualValues(t, 3, sale.DiscountedBoxes)
+	assert.Equal(t, "Quebra na classificação", sale.DiscountedBoxesReason)
+	assert.EqualValues(t, 55000, sale.GrossCents)
 	assert.EqualValues(t, 53000, sale.ReceivableCents)
 	input := CreateReceiptInput{SaleID: sale.ID, AmountCents: 30000}
 	_, err = service.Receive(ctx, users[0], input)
@@ -72,6 +78,8 @@ func TestSalesRepositoryIntegration(t *testing.T) {
 	require.Len(t, list, 1)
 	assert.EqualValues(t, 55000, list[0].GrossCents)
 	assert.EqualValues(t, 53000, list[0].NetCents)
+	assert.EqualValues(t, 3, list[0].DiscountedBoxes)
+	assert.Equal(t, "Quebra na classificação", list[0].DiscountedBoxesReason)
 	assert.EqualValues(t, 30000, list[0].ReceivedCents)
 	assert.EqualValues(t, 23000, list[0].ReceivableCents)
 	other, err := service.List(ctx, users[1], period)

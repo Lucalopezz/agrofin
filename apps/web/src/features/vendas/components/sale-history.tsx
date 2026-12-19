@@ -116,7 +116,16 @@ function SaleDetail({ sale, write, canReceive, onReceipt }: Pick<RowProps, 'sale
       <dl className="report-values">
         <div><dt>Valor bruto</dt><dd>{money(sale.gross_amount_cents)}</dd></div>
         <div><dt>Desconto</dt><dd>{money(sale.discount?.amount_cents ?? 0)}</dd></div>
+        {(sale.discounted_boxes ?? 0) > 0 && (
+          <div>
+            <dt>Desconto em caixas</dt>
+            <dd>{sale.discounted_boxes} {sale.discounted_boxes === 1 ? 'caixa' : 'caixas'}</dd>
+          </div>
+        )}
       </dl>
+      {sale.discounted_boxes_reason && (
+        <p>Motivo do desconto em caixas · {sale.discounted_boxes_reason}</p>
+      )}
       {sale.discount && <p>Motivo do desconto · {sale.discount.reason}</p>}
       {sale.notes && <p>{sale.notes}</p>}
       {sale.receivable_amount_cents > 0 && (

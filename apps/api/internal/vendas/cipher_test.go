@@ -17,9 +17,9 @@ func TestSaleCipherAuthenticatesContext(t *testing.T) {
 	cipher, err := NewCipher(keys)
 	require.NoError(t, err)
 	attrs := []string{"exportacao", "2026-11-12"}
-	protected, err := cipher.encrypt("agrofin.sale.unit-price.v1", testOwner, "sale", "item", attrs, 4000)
+	protected, err := cipher.encrypt(saleUnitPricePurpose, testOwner, "sale", "item", attrs, 4000)
 	require.NoError(t, err)
-	amount, err := cipher.decrypt("agrofin.sale.unit-price.v1", testOwner, "sale", "item", attrs, protected)
+	amount, err := cipher.decrypt(saleUnitPricePurpose, testOwner, "sale", "item", attrs, protected)
 	require.NoError(t, err)
 	assert.EqualValues(t, 4000, amount)
 	// A autenticação impede reutilizar o envelope em outro dono, item, tipo ou propósito.
@@ -27,10 +27,10 @@ func TestSaleCipherAuthenticatesContext(t *testing.T) {
 		name, purpose, owner, item string
 		attrs                      []string
 	}{
-		{"outro dono", "agrofin.sale.unit-price.v1", "outro", "item", attrs},
-		{"outro item", "agrofin.sale.unit-price.v1", testOwner, "outro", attrs},
-		{"outra classificação", "agrofin.sale.unit-price.v1", testOwner, "item", []string{"mercado", "2026-11-12"}},
-		{"outro propósito", "agrofin.sale.receipt.v1", testOwner, "item", attrs},
+		{"outro dono", saleUnitPricePurpose, "outro", "item", attrs},
+		{"outro item", saleUnitPricePurpose, testOwner, "outro", attrs},
+		{"outra classificação", saleUnitPricePurpose, testOwner, "item", []string{"mercado", "2026-11-12"}},
+		{"outro propósito", saleReceiptPurpose, testOwner, "item", attrs},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := cipher.decrypt(tc.purpose, tc.owner, "sale", tc.item, tc.attrs, protected)
@@ -38,7 +38,7 @@ func TestSaleCipherAuthenticatesContext(t *testing.T) {
 		})
 	}
 	protected.Ciphertext[0] ^= 1
-	_, err = cipher.decrypt("agrofin.sale.unit-price.v1", testOwner, "sale", "item", attrs, protected)
+	_, err = cipher.decrypt(saleUnitPricePurpose, testOwner, "sale", "item", attrs, protected)
 	assert.Error(t, err)
 }
 
@@ -48,7 +48,7 @@ func TestOpenReceiptWithDifferentTimeZone(t *testing.T) {
 	cipher, err := NewCipher(keys)
 	require.NoError(t, err)
 	instant := time.Date(2026, 11, 12, 12, 30, 0, 123000, time.UTC)
-	amount, err := cipher.encrypt("agrofin.sale.receipt.v1", testOwner, "sale", "receipt", []string{instant.Format(time.RFC3339Nano)}, 30000)
+	amount, err := cipher.encrypt(saleReceiptPurpose, testOwner, "sale", "receipt", []string{instant.Format(time.RFC3339Nano)}, 30000)
 	require.NoError(t, err)
 	// A data do banco pode representar o mesmo instante no fuso local.
 	receipt, err := NewService(nil, cipher).openReceipt(ProtectedReceipt{ID: "receipt", UserID: testOwner, SaleID: "sale", ReceivedAt: instant.In(time.FixedZone("-03", -3*60*60)), Amount: amount})

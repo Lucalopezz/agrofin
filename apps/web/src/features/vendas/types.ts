@@ -14,6 +14,8 @@ export type SaleInput = {
   sold_at: string
   buyer_name?: string
   notes?: string
+  discounted_boxes?: number
+  discounted_boxes_reason?: string
   items: SaleItemInput[]
   discount?: SaleDiscount
 }

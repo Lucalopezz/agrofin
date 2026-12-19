@@ -141,10 +141,29 @@ it('impede desconto acima do bruto e exige motivo quando há desconto', async ()
   expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(0)
 })
 
-it('carrega a colheita da data e aplica a retirada às caixas encaminhadas para venda', async () => {
+it('carrega colheita separada por tipo, exige fechamento total e persiste desconto em caixas', async () => {
+  let savedSale: Sale | null = null
   const { fetchMock } = openSales((url, init) => {
     if (url.pathname.endsWith('/auth/me')) return session()
-    return init.method === 'POST' ? json(example, 201) : json([])
+    if (init.method === 'POST') {
+      const payload = JSON.parse(String(init.body))
+      savedSale = {
+        ...example,
+        buyer_name: '',
+        discount: undefined,
+        discounted_boxes: payload.discounted_boxes,
+        discounted_boxes_reason: payload.discounted_boxes_reason,
+        items: [
+          { sale_type: 'exportacao', quantity: 10, unit_price_cents: 4000, line_amount_cents: 40000 },
+          { sale_type: 'mercado', quantity: 4, unit_price_cents: 3000, line_amount_cents: 12000 },
+        ],
+        gross_amount_cents: 52000,
+        net_amount_cents: 52000,
+        receivable_amount_cents: 52000,
+      }
+      return json(savedSale, 201)
+    }
+    return json(savedSale ? [savedSale] : [])
   }, (url) => json(url.searchParams.get('start_date') === day ? [
     { employee_id: 'ana', items: [{ box_type: 'normal', quantity: 12 }] },
     { employee_id: 'maria', items: [{ box_type: 'moagem', quantity: 6 }] },
@@ -152,33 +171,89 @@ it('carrega a colheita da data e aplica a retirada às caixas encaminhadas para 
   const form = await saleForm()
   change(form, 'Data da venda', day)
   const collected = within(await form.findByRole('region', { name: 'Colheita do dia' }))
+  expect(await collected.findByText('Normal (verde)')).toBeVisible()
+  expect(collected.getByText('12')).toBeVisible()
+  expect(collected.getByText('Moagem', { selector: 'dt' })).toBeVisible()
+  expect(collected.getByText('6')).toBeVisible()
   expect(collected.getAllByText('18')).toHaveLength(2)
   expect(form.getByLabelText('Caixas · Moagem')).toHaveValue('')
-  change(form, 'Caixas fora da venda', '3')
-  expect(collected.getByText('15')).toBeVisible()
+
+  // Sem distribuir todas as caixas colhidas, o envio fica bloqueado.
   change(form, 'Caixas · Mercado', '4')
+  change(form, 'Preço por caixa (R$) · Mercado', '30,00')
+  fireEvent.click(form.getByRole('button', { name: 'Registrar venda' }))
+  expect(collected.getByRole('alert')).toHaveTextContent('Faltam distribuir 14 caixas')
+  expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(0)
+
+  change(form, 'Desconto em caixas', '3')
+  expect(collected.getByText('15')).toBeVisible()
   change(form, 'Preencher caixas restantes em', 'exportacao')
   expect(form.getByLabelText('Caixas · Exportação')).toHaveValue('11')
-  change(form, 'Caixas fora da venda', '4')
+  change(form, 'Desconto em caixas', '4')
   expect(form.getByLabelText('Caixas · Exportação')).toHaveValue('10')
+  change(form, 'Motivo do desconto em caixas (opcional)', 'Quebra na classificação')
   change(form, 'Preço por caixa (R$) · Exportação', '40,00')
-  change(form, 'Preço por caixa (R$) · Mercado', '30,00')
+
+  // Acima do total colhido também bloqueia o envio.
   change(form, 'Caixas · Exportação', '11')
   fireEvent.click(form.getByRole('button', { name: 'Registrar venda' }))
-  expect(form.getByRole('alert')).toHaveTextContent('Reduza a venda em 1 caixa')
+  expect(collected.getByRole('alert')).toHaveTextContent('Reduza a venda em 1 caixa')
   expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(0)
+
   change(form, 'Caixas · Exportação', '10')
+  expect(collected.getByText('Total fechado com as 18 caixas colhidas.')).toBeVisible()
   fireEvent.click(form.getByRole('button', { name: 'Registrar venda' }))
   expect(await screen.findByText(/Venda registrada/)).toBeVisible()
+  expect(screen.getByText('4 caixas')).toBeVisible()
+  expect(screen.getByText('Motivo do desconto em caixas · Quebra na classificação')).toBeVisible()
   expect(fetchMock).toHaveBeenCalledWith(`${prefix}/harvest-entries?start_date=${day}&end_date=${day}`, expect.anything())
   expect(fetchMock).toHaveBeenCalledWith(`${prefix}/sales`, expect.objectContaining({
     method: 'POST',
     body: JSON.stringify({
-      sold_at: day, buyer_name: '', notes: '',
+      sold_at: day,
+      buyer_name: '',
+      notes: '',
+      discounted_boxes: 4,
+      discounted_boxes_reason: 'Quebra na classificação',
       items: [
         { sale_type: 'exportacao', quantity: 10, unit_price_cents: 4000 },
         { sale_type: 'mercado', quantity: 4, unit_price_cents: 3000 },
       ],
+    }),
+  }))
+})
+
+it('permite escolher colheita de referência de outro dia e mantém lançamento manual sem colheita', async () => {
+  const previousDay = '2026-11-17'
+  const { fetchMock } = openSales((url, init) => {
+    if (url.pathname.endsWith('/auth/me')) return session()
+    return init.method === 'POST' ? json(example, 201) : json([])
+  }, (url) => json(url.searchParams.get('start_date') === previousDay ? [
+    { employee_id: 'ana', items: [{ box_type: 'normal', quantity: 10 }] },
+  ] : []))
+
+  const form = await saleForm()
+  change(form, 'Data da venda', day)
+  const guide = within(await form.findByRole('region', { name: 'Colheita do dia' }))
+  expect(await guide.findByText(/Nenhuma colheita registrada nessa data de referência/)).toBeVisible()
+
+  // Trocar a colheita de referência puxa a colheita de ontem mantendo a data da venda de hoje.
+  change(form, 'Colheita de referência', previousDay)
+  expect(await guide.findByText('Normal (verde)')).toBeVisible()
+  expect(guide.getAllByText('10')).toHaveLength(3)
+  change(form, 'Caixas · Exportação', '8')
+  change(form, 'Preço por caixa (R$) · Exportação', '40,00')
+  change(form, 'Desconto em caixas', '2')
+  fireEvent.click(form.getByRole('button', { name: 'Registrar venda' }))
+  expect(await screen.findByText(/Venda registrada/)).toBeVisible()
+  expect(fetchMock).toHaveBeenCalledWith(`${prefix}/sales`, expect.objectContaining({
+    method: 'POST',
+    body: JSON.stringify({
+      sold_at: day,
+      buyer_name: '',
+      notes: '',
+      discounted_boxes: 2,
+      items: [{ sale_type: 'exportacao', quantity: 8, unit_price_cents: 4000 }],
     }),
   }))
 })
