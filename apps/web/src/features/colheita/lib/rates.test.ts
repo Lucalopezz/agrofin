@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeRate, money, parseCents } from './rates'
+import { activeRate, money, openRateToClose, parseCents } from './rates'
 import type { Rate } from '../types'
 
 const rate: Rate = {
@@ -18,6 +18,16 @@ describe('Tarifas', () => {
     expect(activeRate([rate], 'normal', '2026-11-01')).toBeUndefined()
     expect(activeRate([rate], 'moagem', '2026-10-01')).toBeUndefined()
     expect(activeRate([{ ...rate, valid_until: null }], 'normal', '2027-01-01')).toBeDefined()
+  })
+
+  it('identifica apenas tarifa aberta do mesmo tipo iniciada antes da nova data', () => {
+    const openRate: Rate = { ...rate, id: 'open', valid_until: null }
+    expect(openRateToClose([openRate], 'normal', '2026-10-02')).toBe(openRate)
+    expect(openRateToClose([openRate], 'normal', '2026-10-01')).toBeUndefined()
+    expect(openRateToClose([openRate], 'normal', '2026-09-30')).toBeUndefined()
+    expect(openRateToClose([openRate], 'moagem', '2026-10-02')).toBeUndefined()
+    expect(openRateToClose([rate], 'normal', '2026-10-02')).toBeUndefined()
+    expect(openRateToClose([openRate], 'normal', '')).toBeUndefined()
   })
 
   it('converte reais em centavos sem arredondar a entrada', () => {

@@ -1042,5 +1042,15 @@ html:has(.form-dialog[open]) { overflow: hidden; }
 .harvest-rate-values dd { margin: 0; font-size: 1.25rem; font-weight: 700; color: #244831; overflow-wrap: anywhere; }
 .harvest-rate-history { margin-top: 1.25rem; }
 .harvest-rate-history summary { padding: .75rem 0; cursor: pointer; font-weight: 650; }
+.harvest-rate-notice {
+  margin: 0;
+  padding: .65rem .85rem;
+  border: 1px solid #cbdcc6;
+  border-radius: .5rem;
+  background: #f3f8ef;
+  color: #244831;
+  font-size: var(--type-label);
+  line-height: 1.45;
+}
 
 .demo-content { --type-label: .9375rem; --type-caption: .875rem; }

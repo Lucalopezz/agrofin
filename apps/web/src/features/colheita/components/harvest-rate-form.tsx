@@ -7,17 +7,24 @@ import {
 } from '@/features/painel/components/page-ui'
 import { Button } from '@/shared/components/ui/button'
 import type { useCreateHarvestRate } from '../hooks/use-create-harvest-rate'
-import { localDate, parseCents } from '../lib/rates'
-import { boxLabels, boxTypes, type BoxType } from '../types'
+import { displayDate, localDate, money, openRateToClose, parseCents } from '../lib/rates'
+import { boxLabels, boxTypes, type BoxType, type Rate } from '../types'
 import { RequestError } from './request-error'
 
-export function HarvestRateForm({ create }: { create: ReturnType<typeof useCreateHarvestRate> }) {
+type Props = {
+  create: ReturnType<typeof useCreateHarvestRate>
+  rates: Rate[]
+}
+
+export function HarvestRateForm({ create, rates }: Props) {
   const [type, setType] = useState<BoxType>('normal')
   const [amount, setAmount] = useState('')
   const [from, setFrom] = useState(() => localDate())
   const [until, setUntil] = useState('')
   const cents = parseCents(amount)
   const invalidPeriod = Boolean(until && until <= from)
+  const closingRate = openRateToClose(rates, type, from)
+
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (!cents || !from || invalidPeriod) return
@@ -67,6 +74,12 @@ export function HarvestRateForm({ create }: { create: ReturnType<typeof useCreat
       </fieldset>
       {amount && !cents && <p>Informe um valor positivo com até duas casas decimais.</p>}
       {invalidPeriod && <p>O fim deve ser posterior ao início da vigência.</p>}
+      {closingRate && !invalidPeriod && (
+        <p className="harvest-rate-notice" role="status">
+          Ao salvar, a tarifa atual de {money(closingRate.amount_cents)} deixará de valer em{' '}
+          {displayDate(from)}.
+        </p>
+      )}
       <Button disabled={!cents || !from || invalidPeriod || create.isPending}>
         Cadastrar tarifa
       </Button>

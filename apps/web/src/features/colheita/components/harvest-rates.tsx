@@ -12,7 +12,7 @@ export function HarvestRates({ onClose }: { onClose: () => void }) {
   const create = useCreateHarvestRate()
   return (
     <FormDialog title="Tarifas de colheita" busy={create.isPending} onClose={onClose}>
-      <HarvestRateForm create={create} />
+      <HarvestRateForm create={create} rates={rates.data ?? []} />
       <details className="harvest-rate-history">
         <summary>Ver tarifas cadastradas</summary>
         <Button
